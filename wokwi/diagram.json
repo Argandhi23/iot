@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "author": "Kelompok 2 TI 2024J UNESA - Smart Solar PJU",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -40,
+      "left": -250,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "pot_solar",
+      "top": 60,
+      "left": -270,
+      "attrs": {
+        "travelLength": "30",
+        "value": "740"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 170,
+      "left": -190,
+      "attrs": {
+        "color": "blue",
+        "label": "MODE G13"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": -30,
+      "left": 210,
+      "attrs": {
+        "transistor": "npn"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_relay",
+      "top": 70,
+      "left": 330,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_relay",
+      "top": 40,
+      "left": 420,
+      "attrs": {
+        "color": "green",
+        "label": "Relay CH1"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_pju",
+      "top": 150,
+      "left": 210,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_pju",
+      "top": 120,
+      "left": 310,
+      "attrs": {
+        "color": "yellow",
+        "label": "PJU PWM (G25)"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "ldr1:VCC", "esp:3V3", "red", [ "h20", "v20" ] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [ "h10", "v190" ] ],
+    [ "ldr1:AO", "esp:34", "orange", [ "h40", "v40" ] ],
+    [ "pot_solar:VCC", "esp:3V3", "red", [ "v-60", "h190" ] ],
+    [ "pot_solar:GND", "esp:GND.1", "black", [ "v60", "h170" ] ],
+    [ "pot_solar:SIG", "esp:33", "cyan", [ "v-10", "h160" ] ],
+    [ "btn1:1.l", "esp:13", "purple", [ "h-15", "v-35", "h145" ] ],
+    [ "btn1:2.l", "esp:GND.1", "black", [ "h-25", "v20", "h155" ] ],
+    [ "relay1:VCC", "esp:5V", "red", [ "h-40", "v170", "h-175" ] ],
+    [ "relay1:GND", "esp:GND.2", "black", [ "h-30", "v40" ] ],
+    [ "relay1:IN", "esp:26", "blue", [ "h-20", "v115", "h-205" ] ],
+    [ "relay1:COM", "esp:3V3", "red", [ "h15", "v-60", "h-370", "v60" ] ],
+    [ "relay1:NO", "r_relay:1", "green", [ "h10", "v55" ] ],
+    [ "r_relay:2", "led_relay:A", "green", [ "h10" ] ],
+    [ "led_relay:C", "esp:GND.2", "black", [ "v40", "h-270" ] ],
+    [ "esp:25", "r_pju:1", "gold", [ "h-20", "v115", "h205" ] ],
+    [ "r_pju:2", "led_pju:A", "gold", [ "h10" ] ],
+    [ "led_pju:C", "esp:GND.2", "black", [ "v20", "h-190" ] ]
+  ],
+  "dependencies": {}
+}

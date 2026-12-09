@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Solar PJU — Panel Kontrol IoT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=function(){if(typeof connectMQTT==='function')connectMQTT();};document.head.appendChild(s);"></script>
+    <style>
+        :root {
+            --bg: #f4f4f1;
+            --surface: #ffffff;
+            --surface-2: #f8f8f6;
+            --border: #e3e2dc;
+            --border-strong: #cfcec6;
+            --text: #161614;
+            --text-muted: #66655e;
+            --text-subtle: #908f87;
+            --amber: #d97706;
+            --amber-soft: #fef3c7;
+            --amber-border: #f59e0b;
+            --green: #15803d;
+            --green-soft: #dcfce7;
+            --blue: #0369a1;
+            --blue-soft: #e0f2fe;
+            --red: #b91c1c;
+            --red-soft: #fee2e2;
+            --ink-btn: #161614;
+            --ink-btn-text: #ffffff;
+            --shadow: 0 1px 2px rgba(20, 20, 18, 0.04);
+            --chart-grid: rgba(22, 22, 20, 0.08);
+            --chart-ldr: #161614;
+            --chart-solar: #0284c7;
+        }
+
+        [data-theme="dark"] {
+            --bg: #101113;
+            --surface: #17191c;
+            --surface-2: #1f2226;
+            --border: #2a2d33;
+            --border-strong: #3b3f47;
+            --text: #f1f2f0;
+            --text-muted: #9a9da5;
+            --text-subtle: #6e7179;
+            --amber: #f59e0b;
+            --amber-soft: rgba(245, 158, 11, 0.14);
+            --amber-border: rgba(245, 158, 11, 0.45);
+            --green: #22c55e;
+            --green-soft: rgba(34, 197, 94, 0.14);
+            --blue: #38bdf8;
+            --blue-soft: rgba(56, 189, 248, 0.14);
+            --red: #ef4444;
+            --red-soft: rgba(239, 68, 68, 0.15);
+            --ink-btn: #f1f2f0;
+            --ink-btn-text: #101113;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+            --chart-grid: rgba(255, 255, 255, 0.08);
+            --chart-ldr: #f59e0b;
+            --chart-solar: #38bdf8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Layout Container */
+        .shell {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 12px 20px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Top Bar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--ink-btn);
+            color: var(--ink-btn-text);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-subtle);
+        }
+        .dot.ok { background: var(--green); }
+        .dot.warn { background: var(--amber); }
+        .dot.err { background: var(--red); }
+
+        .btn-icon {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: border-color 0.14s, background 0.14s;
+        }
+        .btn-icon:hover {
+            border-color: var(--border-strong);
+            background: var(--surface-2);
+        }
+        .btn-icon.active-sim {
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+            color: var(--amber);
+        }
+
+        /* Fault Banner (Hidden unless WARNING_CHECK_PANEL or Node Offline) */
+        .alert-strip {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(185, 28, 28, 0.35);
+            background: var(--red-soft);
+            color: var(--red);
+            font-size: 12.5px;
+            font-weight: 500;
+        }
+        .alert-strip.show { display: flex; }
+
+        /* Main Grids */
+        .row-main {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 12px;
+        }
+
+        .row-bottom {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 920px) {
+            .row-main, .row-bottom { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .badge.neutral { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+        .badge.ok { background: var(--green-soft); color: var(--green); }
+        .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+        .badge.blue { background: var(--blue-soft); color: var(--blue); }
+        .badge.err { background: var(--red-soft); color: var(--red); }
+
+        /* Lamp Hero Section */
+        .lamp-hero {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .lamp-orb {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--border);
+            border: 2px solid var(--border-strong);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            transition: all 0.25s ease;
+            color: var(--text-muted);
+        }
+
+        .lamp-orb.on {
+            background: #f59e0b;
+            border-color: #d97706;
+            color: #ffffff;
+            box-shadow: 0 0 0 6px var(--amber-soft), 0 0 24px rgba(245, 158, 11, 0.35);
+        }
+
+        .lamp-orb.eco {
+            background: #fbbf24;
+            border-color: #d97706;
+            color: #451a03;
+            box-shadow: 0 0 0 5px var(--amber-soft);
+        }
+
+        .lamp-title {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+        }
+
+        .lamp-sub {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* Mode Segmented Buttons */
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .mode-btn {
+            height: 44px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.1;
+            transition: all 0.14s ease;
+        }
+        .mode-btn small {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .mode-btn:hover {
+            border-color: var(--border-strong);
+            background: var(--surface-2);
+        }
+        .mode-btn.active {
+            background: var(--ink-btn);
+            border-color: var(--ink-btn);
+            color: var(--ink-btn-text);
+        }
+        .mode-btn.active small {
+            color: inherit;
+            opacity: 0.78;
+        }
+        .mode-btn.active.eco-active {
+            background: #15803d;
+            border-color: #15803d;
+            color: #ffffff;
+        }
+        .mode-btn.active.on-active {
+            background: #b45309;
+            border-color: #b45309;
+            color: #ffffff;
+        }
+
+        /* PWM Slider Box */
+        .pwm-box {
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            transition: opacity 0.18s ease;
+        }
+        .pwm-box.standby input[type="range"]::-webkit-slider-thumb {
+            background: var(--text-subtle);
+        }
+
+        .pwm-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--border-strong);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--amber);
+            border: 2px solid var(--surface);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+            cursor: pointer;
+        }
+
+        .pwm-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .pwm-ticks button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font: inherit;
+            cursor: pointer;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+        .pwm-ticks button:hover {
+            color: var(--text);
+            background: var(--border);
+        }
+
+        .rule-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* Sensor Telemetry Rows */
+        .metric-block {
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .metric-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .metric-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .metric-val {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .metric-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* Threshold Progress Bar */
+        .bar-wrap {
+            position: relative;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--border);
+            overflow: visible;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--text);
+            transition: width 0.25s ease;
+        }
+        .bar-fill.solar { background: var(--blue); }
+        .bar-fill.dark-active { background: var(--amber); }
+
+        .bar-mark {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: var(--amber);
+            border-radius: 2px;
+        }
+        .bar-mark.off-mark { background: var(--text-subtle); }
+
+        .mini-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .mini-stat {
+            padding: 8px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+        }
+        .mini-stat .k {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .mini-stat .v {
+            font-size: 13.5px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* Chart Canvas */
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 174px;
+        }
+        canvas#telemetry-chart {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-swatch {
+            width: 10px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        /* Event Log */
+        .log-list {
+            height: 174px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--surface-2);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-row {
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 8px;
+            padding: 5px 7px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .log-time { color: var(--text-subtle); }
+        .log-msg { color: var(--text); word-break: break-word; }
+        .log-row.warn .log-msg { color: var(--red); font-weight: 600; }
+        .log-row.cmd .log-msg { color: var(--blue); font-weight: 600; }
+
+        /* Settings Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 12, 16, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            max-width: 440px;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 18px 48px rgba(0,0,0,0.22);
+        }
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+        .field input {
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface-2);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        .btn-primary {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 8px;
+            border: none;
+            background: var(--ink-btn);
+            color: var(--ink-btn-text);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Smart Solar PJU</h1>
+                    <p class="mono">TI 2024J • Kelompok 2 • Node pju01</p>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="pill" title="Status koneksi ke broker MQTT WebSockets">
+                    <span class="dot warn" id="mqtt-dot"></span>
+                    <span id="mqtt-text">Menghubungkan MQTT…</span>
+                </div>
+                <div class="pill" title="Status perangkat ESP32 (LWT + waktu paket terakhir)">
+                    <span class="dot" id="node-dot"></span>
+                    <span id="node-text">ESP32: Menunggu</span>
+                    <span class="mono" id="last-seen" style="color:var(--text-subtle);font-size:11px;"></span>
+                </div>
+                <button class="btn-icon" id="btn-sim-toggle" onclick="toggleSimMode()" title="Aktifkan simulasi jika ESP32 belum terhubung">
+                    <span id="sim-toggle-label">Mode: Live MQTT</span>
+                </button>
+                <button class="btn-icon" onclick="openSettings()" title="Pengaturan Broker & Topik MQTT">
+                    Pengaturan
+                </button>
+                <button class="btn-icon" id="btn-theme" onclick="toggleTheme()" title="Ganti Tema Terang / Gelap">
+                    Gelap
+                </button>
+            </div>
+        </header>
+
+        <!-- ALERT STRIP (Hanya tampil jika Panel Surya bermasalah saat siang!) -->
+        <div class="alert-strip" id="fault-banner">
+            <span id="fault-text">Peringatan: Sensor LDR mendeteksi siang terang, tetapi tegangan Panel Surya di bawah 1,5V. Periksa panel tertutup atau kabel.</span>
+            <span class="badge err mono">WARNING_CHECK_PANEL</span>
+        </div>
+
+        <!-- PRIMARY ROW: CONTROL HERO + SENSOR TELEMETRY -->
+        <section class="row-main">
+            <!-- LEFT CARD: LAMP STATUS & CONTROLS -->
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-label">Kontrol Lampu PJU &amp; Dimmer MOSFET</span>
+                    <span class="badge neutral mono" id="mode-badge">MODE: AUTO</span>
+                </div>
+
+                <div class="lamp-hero">
+                    <div class="lamp-orb" id="lamp-orb">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="lamp-title" id="lamp-status-title">PADAM</div>
+                        <div class="lamp-sub" id="lamp-status-sub">Relay CH1 (G26) OFF • MOSFET PWM (G25) 0%</div>
+                    </div>
+                </div>
+
+                <!-- 4 Mode Buttons -->
+                <div class="mode-grid">
+                    <button class="mode-btn active" id="btn-mode-AUTO" onclick="sendMode('AUTO')">
+                        AUTO
+                        <small>Sensor LDR</small>
+                    </button>
+                    <button class="mode-btn" id="btn-mode-ON" onclick="sendMode('ON')">
+                        ON
+                        <small>Terang 100%</small>
+                    </button>
+                    <button class="mode-btn" id="btn-mode-ECO" onclick="sendMode('ECO')">
+                        ECO
+                        <small>Redup 45%</small>
+                    </button>
+                    <button class="mode-btn" id="btn-mode-OFF" onclick="sendMode('OFF')">
+                        OFF
+                        <small>Matikan</small>
+                    </button>
+                </div>
+
+                <!-- PWM Dimmer Slider -->
+                <div class="pwm-box" id="pwm-box">
+                    <div class="pwm-head">
+                        <span>Kecerahan PWM MOSFET (G25)</span>
+                        <span class="mono" id="pwm-val-text">0%</span>
+                    </div>
+                    <input type="range" id="pwm-slider" min="10" max="100" value="100" oninput="onPwmInput(this.value)" onchange="sendPwm(this.value)">
+                    <div class="pwm-ticks mono">
+                        <button onclick="setQuickPwm(25)">25%</button>
+                        <button onclick="setQuickPwm(45)">45% ECO</button>
+                        <button onclick="setQuickPwm(75)">75%</button>
+                        <button onclick="setQuickPwm(100)">100% PENUH</button>
+                    </div>
+                </div>
+
+                <div class="rule-note">
+                    <span>Aturan Otomatis: Nyala ≥ 48% gelap (5 dtk) • Mati ≤ 37% terang (5 dtk)</span>
+                    <span class="mono">Offline-First (G13)</span>
+                </div>
+            </div>
+
+            <!-- RIGHT CARD: LIVE SENSORS -->
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-label">Pembacaan Sensor Real-Time</span>
+                    <span class="badge neutral mono" id="source-badge">LIVE MQTT</span>
+                </div>
+
+                <!-- LDR Light Sensor -->
+                <div class="metric-block">
+                    <div class="metric-top">
+                        <div>
+                            <div class="metric-name">Sensor Cahaya LDR (GPIO 34)</div>
+                            <div class="metric-meta" id="ldr-desc">Menunggu data dari ESP32…</div>
+                        </div>
+                        <div style="text-align:right;flex-shrink:0;">
+                            <div class="metric-val mono" id="ldr-pct">--%</div>
+                            <div class="metric-meta mono" id="ldr-adc" style="white-space:nowrap;">ADC ---- / 4095</div>
+                        </div>
+                    </div>
+                    <div class="bar-wrap" title="Garis abu: batas mati 37% | Garis oranye: batas nyala 48%">
+                        <div class="bar-fill" id="ldr-bar" style="width: 0%"></div>
+                        <div class="bar-mark off-mark" style="left: 37%" title="Batas Mati (37% / ADC 1500)"></div>
+                        <div class="bar-mark" style="left: 48%" title="Batas Nyala (48% / ADC 1950)"></div>
+                    </div>
+                    <div class="rule-note mono" style="font-size:10.5px;">
+                        <span>0% Terang</span>
+                        <span>37% OFF | 48% ON</span>
+                        <span>100% Gelap</span>
+                    </div>
+                </div>
+
+                <!-- Solar Panel Voltage -->
+                <div class="metric-block">
+                    <div class="metric-top">
+                        <div>
+                            <div class="metric-name">Panel Surya 6V 1W (GPIO 33)</div>
+                            <div class="metric-meta" id="solar-desc">Pembagi tegangan 2×10kΩ + Dioda 1N5819</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="metric-val mono" id="solar-v">-- V</div>
+                            <span class="badge neutral" id="panel-health-badge">Menunggu</span>
+                        </div>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar-fill solar" id="solar-bar" style="width: 0%"></div>
+                    </div>
+                    <div class="rule-note mono" style="font-size:10.5px;">
+                        <span>0.0V</span>
+                        <span>≥ 4.2V Mengisi Baterai 18650</span>
+                        <span>6.0V</span>
+                    </div>
+                </div>
+
+                <!-- 3 Compact System Metrics -->
+                <div class="mini-stats">
+                    <div class="mini-stat">
+                        <div class="k">Sinyal WiFi</div>
+                        <div class="v mono" id="stat-rssi">-- dBm</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="k">Aktif (Uptime)</div>
+                        <div class="v mono" id="stat-uptime">00:00:00</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="k">Paket Masuk</div>
+                        <div class="v mono" id="stat-pkts">0</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTTOM ROW: LIVE CHART + LOG & CSV EXPORT -->
+        <section class="row-bottom">
+            <!-- REALTIME CHART -->
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-label">Grafik Telemetri Langsung (60 Detik Terakhir)</span>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-swatch" style="background:var(--chart-ldr)"></span>Gelap LDR (%)</span>
+                        <span class="legend-item"><span class="legend-swatch" style="background:var(--chart-solar)"></span>Panel Surya (V)</span>
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="telemetry-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- ACTIVITY LOG & CSV EXPORT -->
+            <div class="card">
+                <div class="card-head">
+                    <span class="card-label">Log Aktivitas &amp; Data Uji</span>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn-icon" style="height:26px;font-size:11px;padding:0 9px;" onclick="exportCSV()">Unduh CSV</button>
+                        <button class="btn-icon" style="height:26px;font-size:11px;padding:0 9px;" onclick="clearLog()">Bersihkan</button>
+                    </div>
+                </div>
+                <div class="log-list mono" id="log-list"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettings()">
+        <div class="modal-card">
+            <div class="card-head">
+                <strong style="font-size:15px;">Pengaturan Koneksi MQTT</strong>
+                <button class="btn-icon" style="height:28px;" onclick="closeSettings()">Tutup</button>
+            </div>
+            <div class="field">
+                <label>URL Broker WebSockets (WSS)</label>
+                <input id="cfg-url" type="text" value="wss://broker.hivemq.com:8884/mqtt">
+            </div>
+            <div class="field">
+                <label>Topik Telemetri (Subscribe)</label>
+                <input id="cfg-tele" type="text" value="ti2024j/kel2/pju01/telemetry">
+            </div>
+            <div class="field">
+                <label>Topik Perintah (Publish)</label>
+                <input id="cfg-cmd" type="text" value="ti2024j/kel2/pju01/cmd">
+            </div>
+            <div class="field">
+                <label>Topik Status LWT (Subscribe)</label>
+                <input id="cfg-stat" type="text" value="ti2024j/kel2/pju01/status">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                <button class="btn-icon" onclick="closeSettings()">Batal</button>
+                <button class="btn-primary" onclick="saveAndReconnect()">Simpan &amp; Hubungkan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // =========================================================================
+    // CONFIGURATION & STATE
+    // =========================================================================
+    const config = {
+        url:  'wss://broker.hivemq.com:8884/mqtt',
+        tele: 'ti2024j/kel2/pju01/telemetry',
+        cmd:  'ti2024j/kel2/pju01/cmd',
+        stat: 'ti2024j/kel2/pju01/status'
+    };
+
+    const app = {
+        simMode: false,
+        mqttClient: null,
+        mqttConnected: false,
+        nodeOnline: false,
+        lastPacketTs: 0,
+        packetCount: 0,
+
+        // Latest telemetry
+        adc: 0,
+        level: 0,
+        lamp: false,
+        pwm: 0,
+        mode: 'AUTO',
+        solarV: 0,
+        panelHealth: 'OFF',
+        rssi: 0,
+        uptimeS: 0,
+
+        // History for chart (max 60 points) & CSV log
+        history: [],
+        csvRows: [['waktu','adc','gelap_pct','lampu','pwm_pct','mode','panel_v','panel_health','rssi','uptime_s']],
+
+        // Simulation state
+        simTimer: null,
+        simUptime: 0,
+        simDarkPct: 18,
+        simSolarV: 5.35,
+        simPendingTarget: null,
+        simPendingCount: 0
+    };
+
+    // =========================================================================
+    // THEME TOGGLE
+    // =========================================================================
+    function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-theme').textContent = next === 'dark' ? 'Terang' : 'Gelap';
+        drawChart();
+    }
+
+    // =========================================================================
+    // LOGGING HELPER
+    // =========================================================================
+    function addLog(msg, kind = '') {
+        const list = document.getElementById('log-list');
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        const row = document.createElement('div');
+        row.className = 'log-row ' + kind;
+        row.innerHTML = `<span class="log-time">${ts}</span><span class="log-msg">${escapeHtml(msg)}</span>`;
+        list.prepend(row);
+        while (list.children.length > 60) list.removeChild(list.lastChild);
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function clearLog() {
+        document.getElementById('log-list').innerHTML = '';
+        addLog('Log dibersihkan.');
+    }
+
+    // =========================================================================
+    // MQTT CONNECTION (LIVE BROKER)
+    // =========================================================================
+    function connectMQTT() {
+        if (app.mqttClient) {
+            try { app.mqttClient.end(true); } catch {}
+            app.mqttClient = null;
+        }
+        if (typeof mqtt === 'undefined') {
+            setMqttStatus('err', 'Library MQTT gagal dimuat');
+            addLog('Library mqtt.js tidak tersedia (cek koneksi internet).', 'warn');
+            return;
+        }
+
+        setMqttStatus('warn', 'Menghubungkan MQTT…');
+        const clientId = 'WebPJU-Kel2-' + Math.random().toString(16).slice(2, 8);
+
+        try {
+            const client = mqtt.connect(config.url, {
+                clientId,
+                clean: true,
+                reconnectPeriod: 4000,
+                connectTimeout: 10000
+            });
+            app.mqttClient = client;
+
+            client.on('connect', () => {
+                app.mqttConnected = true;
+                setMqttStatus('ok', 'MQTT Terhubung');
+                client.subscribe([config.tele, config.stat], { qos: 0 });
+                addLog('Terhubung ke ' + config.url, 'cmd');
+            });
+
+            client.on('reconnect', () => {
+                app.mqttConnected = false;
+                setMqttStatus('warn', 'Menghubungkan ulang…');
+            });
+
+            client.on('close', () => {
+                app.mqttConnected = false;
+                if (!app.simMode) setMqttStatus('err', 'MQTT Terputus');
+            });
+
+            client.on('error', (err) => {
+                addLog('Error MQTT: ' + (err && err.message ? err.message : 'Koneksi gagal'), 'warn');
+            });
+
+            client.on('message', (topic, payloadBuf) => {
+                if (app.simMode) return;
+                const text = payloadBuf.toString().trim();
+                if (topic === config.stat) {
+                    const online = text.toLowerCase() === 'online';
+                    app.nodeOnline = online;
+                    updateNodePill();
+                    addLog('Status ESP32: ' + text.toUpperCase(), online ? '' : 'warn');
+                } else if (topic === config.tele) {
+                    try {
+                        const data = JSON.parse(text);
+                        ingestTelemetry(data);
+                    } catch (e) {
+                        addLog('Format JSON tidak valid: ' + text.slice(0, 48), 'warn');
+                    }
+                }
+            });
+        } catch (err) {
+            setMqttStatus('err', 'Gagal inisialisasi MQTT');
+            addLog('Gagal membuat klien MQTT: ' + err.message, 'warn');
+        }
+    }
+
+    function setMqttStatus(level, label) {
+        const dot = document.getElementById('mqtt-dot');
+        dot.className = 'dot ' + level;
+        document.getElementById('mqtt-text').textContent = label;
+    }
+
+    function updateNodePill() {
+        const dot = document.getElementById('node-dot');
+        const txt = document.getElementById('node-text');
+        if (app.simMode) {
+            dot.className = 'dot warn';
+            txt.textContent = 'ESP32: Simulasi';
+            return;
+        }
+        if (app.nodeOnline) {
+            dot.className = 'dot ok';
+            txt.textContent = 'ESP32: ONLINE';
+        } else if (app.lastPacketTs > 0) {
+            dot.className = 'dot err';
+            txt.textContent = 'ESP32: OFFLINE';
+        } else {
+            dot.className = 'dot';
+            txt.textContent = 'ESP32: Menunggu';
+        }
+    }
+
+    // =========================================================================
+    // PUBLISH COMMANDS (AUTO / ON / ECO / OFF / PWM:xx)
+    // =========================================================================
+    function publishCmd(cmdStr) {
+        if (app.simMode) {
+            handleSimCommand(cmdStr);
+            return;
+        }
+        if (!app.mqttClient || !app.mqttConnected) {
+            addLog('Tidak bisa kirim "' + cmdStr + '" — MQTT belum terhubung.', 'warn');
+            return;
+        }
+        app.mqttClient.publish(config.cmd, cmdStr, { qos: 0 });
+        addLog('Perintah dikirim → ' + cmdStr, 'cmd');
+    }
+
+    function sendMode(mode) {
+        // Optimistic highlight so UI feels responsive immediately
+        app.mode = mode;
+        if (mode === 'ON')  { app.lamp = true;  app.pwm = 100; }
+        if (mode === 'ECO') { app.lamp = true;  app.pwm = 45;  }
+        if (mode === 'OFF') { app.lamp = false; app.pwm = 0;   }
+        renderUI();
+        publishCmd(mode);
+    }
+
+    function onPwmInput(val) {
+        document.getElementById('pwm-val-text').textContent = val + '%';
+    }
+
+    function sendPwm(val) {
+        const p = Math.max(10, Math.min(100, Number(val)));
+        app.lamp = true;
+        app.pwm = p;
+        app.mode = p <= 50 ? 'ECO' : 'ON';
+        renderUI();
+        publishCmd('PWM:' + p);
+    }
+
+    function setQuickPwm(val) {
+        document.getElementById('pwm-slider').value = val;
+        sendPwm(val);
+    }
+
+    // =========================================================================
+    // TELEMETRY INGESTION & UI RENDERING
+    // =========================================================================
+    let prevPanelHealth = '';
+    function ingestTelemetry(d) {
+        app.adc = Number(d.adc ?? 0);
+        app.level = Number(d.level ?? app.adc);
+        app.lamp = Boolean(d.lamp);
+        app.pwm = Number(d.pwm ?? (app.lamp ? 100 : 0));
+        app.mode = String(d.mode ?? 'AUTO').toUpperCase();
+        app.solarV = Number(d.solar_v ?? 0);
+        app.panelHealth = String(d.panel_health ?? 'OFF').toUpperCase();
+        app.rssi = Number(d.rssi ?? 0);
+        app.uptimeS = Number(d.uptime_s ?? 0);
+
+        app.lastPacketTs = Date.now();
+        app.packetCount += 1;
+        if (!app.simMode) app.nodeOnline = true;
+
+        const darkPct = Math.round(Math.max(0, Math.min(4095, app.level)) / 4095 * 100);
+        app.history.push({ darkPct, solarV: app.solarV });
+        if (app.history.length > 60) app.history.shift();
+
+        // Record for CSV export (keep up to 1000 rows)
+        if (app.csvRows.length < 1001) {
+            app.csvRows.push([
+                new Date().toISOString(),
+                app.adc, darkPct, app.lamp ? 'ON' : 'OFF', app.pwm,
+                app.mode, app.solarV.toFixed(2), app.panelHealth, app.rssi, app.uptimeS
+            ]);
+        }
+
+        if (app.panelHealth === 'WARNING_CHECK_PANEL' && prevPanelHealth !== 'WARNING_CHECK_PANEL') {
+            addLog('PERINGATAN: LDR terang tapi Panel Surya ' + app.solarV.toFixed(2) + 'V — cek panel/kabel!', 'warn');
+        }
+        prevPanelHealth = app.panelHealth;
+
+        updateNodePill();
+        renderUI();
+        drawChart();
+    }
+
+    function formatUptime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = String(Math.floor(s / 3600)).padStart(2, '0');
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const r = String(s % 60).padStart(2, '0');
+        return `${h}:${m}:${r}`;
+    }
+
+    function renderUI() {
+        // Lamp Hero
+        const orb = document.getElementById('lamp-orb');
+        const title = document.getElementById('lamp-status-title');
+        const sub = document.getElementById('lamp-status-sub');
+        const isEco = app.lamp && app.pwm <= 50;
+
+        orb.className = 'lamp-orb' + (app.lamp ? (isEco ? ' eco' : ' on') : '');
+        title.textContent = app.lamp
+            ? (isEco ? `ECO REDUP ${app.pwm}%` : `MENYALA ${app.pwm}%`)
+            : 'PADAM';
+        sub.textContent = app.lamp
+            ? `Relay CH1 (G26) ON • MOSFET PWM (G25) ${app.pwm}% • Daya Baterai Surya`
+            : 'Relay CH1 (G26) OFF • MOSFET PWM (G25) 0%';
+
+        // Mode Badge & Segmented Buttons
+        const mBadge = document.getElementById('mode-badge');
+        mBadge.textContent = 'MODE: ' + app.mode;
+        mBadge.className = 'badge mono ' + (app.mode === 'ECO' ? 'ok' : (app.mode === 'ON' ? 'amber' : 'neutral'));
+
+        ['AUTO', 'ON', 'ECO', 'OFF'].forEach(m => {
+            const b = document.getElementById('btn-mode-' + m);
+            b.className = 'mode-btn';
+            if (app.mode === m) {
+                b.classList.add('active');
+                if (m === 'ECO') b.classList.add('eco-active');
+                if (m === 'ON') b.classList.add('on-active');
+            }
+        });
+
+        // PWM Slider sync
+        const pwmSlider = document.getElementById('pwm-slider');
+        const pwmBox = document.getElementById('pwm-box');
+        if (pwmBox) pwmBox.classList.toggle('standby', !app.lamp);
+        if (document.activeElement !== pwmSlider && app.pwm >= 10) {
+            pwmSlider.value = app.pwm;
+        }
+        document.getElementById('pwm-val-text').textContent = app.lamp ? (app.pwm + '%') : '0% (Padam)';
+
+        // LDR Sensor
+        const darkPct = Math.round(Math.max(0, Math.min(4095, app.level)) / 4095 * 100);
+        document.getElementById('ldr-pct').textContent = app.packetCount ? (darkPct + '%') : '--%';
+        document.getElementById('ldr-adc').textContent = app.packetCount ? `ADC ${app.adc} / 4095` : 'ADC ---- / 4095';
+        const ldrBar = document.getElementById('ldr-bar');
+        ldrBar.style.width = darkPct + '%';
+        ldrBar.className = 'bar-fill' + (darkPct >= 48 ? ' dark-active' : '');
+        document.getElementById('ldr-desc').textContent = !app.packetCount
+            ? 'Menunggu data dari ESP32…'
+            : (darkPct >= 48 ? 'Kondisi Gelap — di atas ambang nyala (48%)' : (darkPct <= 37 ? 'Kondisi Terang — di bawah ambang mati (37%)' : 'Zona Histeresis (38%–47%) — menjaga kestabilan'));
+
+        // Solar Panel
+        document.getElementById('solar-v').textContent = app.packetCount ? (app.solarV.toFixed(2) + ' V') : '-- V';
+        const solarPct = Math.min(100, Math.max(0, (app.solarV / 6.0) * 100));
+        document.getElementById('solar-bar').style.width = solarPct + '%';
+
+        const phBadge = document.getElementById('panel-health-badge');
+        const banner = document.getElementById('fault-banner');
+        if (app.panelHealth === 'CHARGING_OK') {
+            phBadge.className = 'badge ok';
+            phBadge.textContent = 'Mengisi Baterai';
+            banner.classList.remove('show');
+        } else if (app.panelHealth === 'WARNING_CHECK_PANEL') {
+            phBadge.className = 'badge err';
+            phBadge.textContent = 'Cek Panel / Kabel';
+            banner.classList.add('show');
+            document.getElementById('fault-text').textContent =
+                `Peringatan: Sensor LDR terang (Gelap ${darkPct}%), tetapi Panel Surya hanya ${app.solarV.toFixed(2)}V. Periksa panel tertutup atau kabel G33.`;
+        } else if (app.panelHealth === 'OK_STANDBY') {
+            phBadge.className = 'badge blue';
+            phBadge.textContent = 'Standby (Malam)';
+            banner.classList.remove('show');
+        } else {
+            phBadge.className = 'badge neutral';
+            phBadge.textContent = app.packetCount ? 'Divider Nonaktif' : 'Menunggu';
+            banner.classList.remove('show');
+        }
+
+        // Mini stats
+        document.getElementById('stat-rssi').textContent = app.rssi ? (app.rssi + ' dBm') : '-- dBm';
+        document.getElementById('stat-uptime').textContent = formatUptime(app.uptimeS);
+        document.getElementById('stat-pkts').textContent = String(app.packetCount);
+        document.getElementById('source-badge').textContent = app.simMode ? 'SIMULASI LOKAL' : 'LIVE MQTT';
+        document.getElementById('source-badge').className = 'badge mono ' + (app.simMode ? 'amber' : 'neutral');
+    }
+
+    // =========================================================================
+    // CRISP RETINA 2D CANVAS TELEMETRY CHART (ZERO EXTERNAL CHART LIB BLOAT)
+    // =========================================================================
+    function drawChart() {
+        const canvas = document.getElementById('telemetry-chart');
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(160, Math.floor(rect.height * dpr));
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        const w = rect.width;
+        const h = rect.height;
+
+        const style = getComputedStyle(document.documentElement);
+        const cGrid = style.getPropertyValue('--chart-grid').trim();
+        const cText = style.getPropertyValue('--text-subtle').trim();
+        const cLdr  = style.getPropertyValue('--chart-ldr').trim();
+        const cSol  = style.getPropertyValue('--chart-solar').trim();
+        const cAmb  = style.getPropertyValue('--amber').trim();
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 36, padR = 36, padT = 14, padB = 22;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        // Horizontal grid lines (0, 25, 50, 75, 100% | 0..6V on right)
+        ctx.strokeStyle = cGrid;
+        ctx.lineWidth = 1;
+        ctx.font = '10px JetBrains Mono, monospace';
+        [0, 25, 50, 75, 100].forEach(pct => {
+            const y = padT + ph - (pct / 100) * ph;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillStyle = cText;
+            ctx.textAlign = 'right';
+            ctx.fillText(pct + '%', padL - 6, y + 3);
+            ctx.textAlign = 'left';
+            ctx.fillText(((pct / 100) * 6).toFixed(1) + 'V', w - padR + 6, y + 3);
+        });
+
+        // Subtle dashed ON threshold line at 48%
+        const yThresh = padT + ph - 0.48 * ph;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = cAmb;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.moveTo(padL, yThresh); ctx.lineTo(w - padR, yThresh); ctx.stroke();
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = cAmb;
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('Ambang ON 48%', w - padR - 4, yThresh - 4);
+        ctx.restore();
+
+        // Bottom X-axis time markers
+        ctx.fillStyle = cText;
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('0 dtk', padL, h - 5);
+        ctx.textAlign = 'center';
+        ctx.fillText('30 dtk', padL + pw / 2, h - 5);
+        ctx.textAlign = 'right';
+        ctx.fillText('60 dtk', w - padR, h - 5);
+
+        if (app.history.length < 2) {
+            ctx.fillStyle = cText;
+            ctx.font = '12px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Menunggu data telemetri masuk (atau klik "Mode: Live MQTT" untuk coba Simulasi)…', w / 2, h / 2);
+            return;
+        }
+
+        const n = app.history.length;
+        const xFor = i => padL + (i / Math.max(1, 59)) * pw;
+
+        // Plot Solar Voltage (0..6V)
+        ctx.strokeStyle = cSol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        app.history.forEach((pt, i) => {
+            const x = xFor(i);
+            const y = padT + ph - Math.min(1, pt.solarV / 6.0) * ph;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Plot LDR Darkness (0..100%)
+        ctx.strokeStyle = cLdr;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        app.history.forEach((pt, i) => {
+            const x = xFor(i);
+            const y = padT + ph - (pt.darkPct / 100) * ph;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // End dots
+        const last = app.history[n - 1];
+        const lx = xFor(n - 1);
+        ctx.fillStyle = cLdr;
+        ctx.beginPath(); ctx.arc(lx, padT + ph - (last.darkPct / 100) * ph, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cSol;
+        ctx.beginPath(); ctx.arc(lx, padT + ph - Math.min(1, last.solarV / 6.0) * ph, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // =========================================================================
+    // LOCAL SIMULATION MODE (FOR PREVIEWING WITHOUT ESP32 / OFFLINE DEMO)
+    // =========================================================================
+    function toggleSimMode() {
+        app.simMode = !app.simMode;
+        const btn = document.getElementById('btn-sim-toggle');
+        const lbl = document.getElementById('sim-toggle-label');
+        btn.classList.toggle('active-sim', app.simMode);
+        lbl.textContent = app.simMode ? 'Mode: Simulasi' : 'Mode: Live MQTT';
+
+        if (app.simMode) {
+            app.history = [];
+            app.simUptime = 0;
+            app.simDarkPct = 18;
+            app.simSolarV = 5.4;
+            addLog('Mode Simulasi Lokal diaktifkan (tidak mengirim ke ESP32 fisik).', 'cmd');
+            runSimTick();
+            app.simTimer = setInterval(runSimTick, 1000);
+        } else {
+            clearInterval(app.simTimer);
+            app.simTimer = null;
+            addLog('Kembali ke Mode Live MQTT (menunggu paket dari ESP32).', 'cmd');
+            updateNodePill();
+            renderUI();
+        }
+    }
+
+    function handleSimCommand(cmdStr) {
+        if (cmdStr === 'AUTO') { app.mode = 'AUTO'; }
+        else if (cmdStr === 'ON') { app.mode = 'ON'; app.lamp = true; app.pwm = 100; }
+        else if (cmdStr === 'ECO') { app.mode = 'ECO'; app.lamp = true; app.pwm = 45; }
+        else if (cmdStr === 'OFF') { app.mode = 'OFF'; app.lamp = false; app.pwm = 0; }
+        else if (cmdStr.startsWith('PWM:')) {
+            const p = Number(cmdStr.slice(4));
+            app.lamp = true; app.pwm = p; app.mode = p <= 50 ? 'ECO' : 'ON';
+        }
+        addLog('[Simulasi] Perintah dijalankan → ' + cmdStr, 'cmd');
+        renderUI();
+    }
+
+    function runSimTick() {
+        app.simUptime += 1;
+        // Gentle cycle between day & dusk so chart looks alive
+        const phase = (app.simUptime % 36);
+        const targetDark = phase < 14 ? 18 : (phase < 28 ? 64 : 20);
+        app.simDarkPct += (targetDark - app.simDarkPct) * 0.25 + (Math.random() - 0.5) * 2.5;
+        app.simDarkPct = Math.max(5, Math.min(95, app.simDarkPct));
+
+        const targetSol = app.simDarkPct < 35 ? 5.35 : 0.12;
+        app.simSolarV += (targetSol - app.simSolarV) * 0.3 + (Math.random() - 0.5) * 0.08;
+        app.simSolarV = Math.max(0, Math.min(6.0, app.simSolarV));
+
+        const adc = Math.round((app.simDarkPct / 100) * 4095);
+        if (app.mode === 'AUTO') {
+            if (!app.lamp && adc >= 1950) {
+                app.simPendingCount = (app.simPendingTarget === true) ? app.simPendingCount + 1 : 1;
+                app.simPendingTarget = true;
+                if (app.simPendingCount >= 5) { app.lamp = true; app.pwm = 100; app.simPendingCount = 0; addLog('[Simulasi AUTO] Gelap 5 dtk → Lampu NYALA 100%'); }
+            } else if (app.lamp && adc <= 1500) {
+                app.simPendingCount = (app.simPendingTarget === false) ? app.simPendingCount + 1 : 1;
+                app.simPendingTarget = false;
+                if (app.simPendingCount >= 5) { app.lamp = false; app.pwm = 0; app.simPendingCount = 0; addLog('[Simulasi AUTO] Terang 5 dtk → Lampu PADAM'); }
+            } else {
+                app.simPendingTarget = null; app.simPendingCount = 0;
+            }
+        }
+
+        const ph = (adc < 1200 && app.simSolarV < 1.5) ? 'WARNING_CHECK_PANEL'
+                 : (app.simSolarV >= 4.2 ? 'CHARGING_OK' : 'OK_STANDBY');
+
+        ingestTelemetry({
+            adc, level: adc, lamp: app.lamp, pwm: app.pwm, mode: app.mode,
+            solar_v: Number(app.simSolarV.toFixed(2)), panel_health: ph,
+            rssi: -54 + Math.round((Math.random() - 0.5) * 4),
+            uptime_s: app.simUptime
+        });
+    }
+
+    // =========================================================================
+    // CSV EXPORT & SETTINGS MODAL
+    // =========================================================================
+    function exportCSV() {
+        if (app.csvRows.length <= 1) {
+            addLog('Belum ada data telemetri untuk diunduh.', 'warn');
+            return;
+        }
+        const csv = app.csvRows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `log_smart_solar_pju_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        addLog(`Ekspor CSV berhasil (${app.csvRows.length - 1} baris data).`, 'cmd');
+    }
+
+    function openSettings() {
+        document.getElementById('cfg-url').value  = config.url;
+        document.getElementById('cfg-tele').value = config.tele;
+        document.getElementById('cfg-cmd').value  = config.cmd;
+        document.getElementById('cfg-stat').value = config.stat;
+        document.getElementById('settings-modal').classList.add('open');
+    }
+    function closeSettings() {
+        document.getElementById('settings-modal').classList.remove('open');
+    }
+    function saveAndReconnect() {
+        config.url  = document.getElementById('cfg-url').value.trim();
+        config.tele = document.getElementById('cfg-tele').value.trim();
+        config.cmd  = document.getElementById('cfg-cmd').value.trim();
+        config.stat = document.getElementById('cfg-stat').value.trim();
+        closeSettings();
+        if (app.simMode) toggleSimMode();
+        connectMQTT();
+    }
+
+    // Heartbeat freshness ticker (updates "X dtk lalu" & detects stale ESP32 > 10s)
+    setInterval(() => {
+        const el = document.getElementById('last-seen');
+        if (!app.lastPacketTs) { el.textContent = ''; return; }
+        const age = Math.floor((Date.now() - app.lastPacketTs) / 1000);
+        el.textContent = `• ${age} dtk lalu`;
+        if (!app.simMode && age > 10 && app.nodeOnline) {
+            app.nodeOnline = false;
+            updateNodePill();
+        }
+    }, 1000);
+
+    window.addEventListener('resize', drawChart);
+    window.addEventListener('DOMContentLoaded', () => {
+        renderUI();
+        drawChart();
+        addLog('Dashboard siap. Menghubungkan ke broker.hivemq.com…');
+        connectMQTT();
+    });
+    </script>
+</body>
+</html>

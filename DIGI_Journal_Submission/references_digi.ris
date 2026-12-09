@@ -1,0 +1,357 @@
+TY  - JOUR
+AU  - Viswanathan, Shekar
+AU  - Momand, Shamsullah
+AU  - Fruten, Mohibullah
+AU  - Alcantar, Alejandro
+TI  - A model for the assessment of energy-efficient smart street lighting—a case study
+JO  - Energy Efficiency
+VL  - 14
+IS  - 6
+SP  - 52
+PY  - 2021
+DO  - 10.1007/s12053-021-09957-w
+ER  - 
+
+TY  - JOUR
+AU  - Chataut, Robin
+AU  - Phoummalayvane, Alex
+AU  - Akl, Robert
+TI  - Unleashing the Power of IoT: A Comprehensive Review of IoT Applications and Future Prospects in Healthcare, Agriculture, Smart Homes, Smart Cities, and Industry 4.0
+JO  - Sensors
+VL  - 23
+IS  - 16
+SP  - 7194
+PY  - 2023
+DO  - 10.3390/s23167194
+ER  - 
+
+TY  - CONF
+AU  - Akbas, Dilek
+AU  - Gurbuz, Tuncay
+AU  - Alptekin, Gulfem Isiklar
+TI  - Smart Street Lighting Systems for Sustainable Smart Cities: A Conceptual Framework
+T2  - 2024 IEEE Sustainable Smart Lighting World Conference & Expo (LS24)
+SP  - 1
+EP  - 4
+PY  - 2024
+DO  - 10.1109/ls2463127.2024.10881851
+ER  - 
+
+TY  - JOUR
+AU  - Samsinar, Riza
+AU  - Fadliondi, Fadliondi
+AU  - Cahyadi, Didi
+TI  - Sistem Monitoring dan Perancangan Alat Pendeteksi Kerusakan Lampu Penerangan Jalan Umum (LPJU) Otomatis Berbasis Internet of Thing (Iot)
+JO  - RESISTOR (Elektronika Kendali Telekomunikasi Tenaga Listrik Komputer)
+VL  - 4
+IS  - 2
+SP  - 169
+EP  - 172
+PY  - 2021
+DO  - 10.24853/resistor.4.2.169-172
+ER  - 
+
+TY  - JOUR
+AU  - Arganata, Emon Rivai
+AU  - Pambudi, Wahyu Setyo
+AU  - Suheta, Titiek
+TI  - Rancang Bangun Kontrol Penerangan Jalan Umum Tenaga Surya yang Dilengkapi Informasi Kondisi Lampu dengan Bantuan Internet of Things
+JO  - JURIKOM (Jurnal Riset Komputer)
+VL  - 9
+IS  - 2
+SP  - 244
+EP  - 250
+PY  - 2022
+DO  - 10.30865/jurikom.v9i2.3923
+ER  - 
+
+TY  - JOUR
+AU  - Asif, Muhammad
+AU  - Shams, Sarmad
+AU  - Hussain, Samreen
+AU  - Bhatti, Jawad Ali
+AU  - Rashid, Munaf
+AU  - Zeeshan-ul-Haque, Muhammad
+TI  - Adaptive Control of Streetlights Using Deep Learning for the Optimization of Energy Consumption during Late Hours
+JO  - Energies
+VL  - 15
+IS  - 17
+SP  - 6337
+PY  - 2022
+DO  - 10.3390/en15176337
+ER  - 
+
+TY  - CONF
+AU  - Kumar, D. Santhosh
+AU  - Samer, Md.
+AU  - Abhinav, A.
+AU  - Tejasree, P.
+AU  - Varsha, G. Sai
+AU  - Koushik, D.
+TI  - Design and Implementation of an IoT-Enabled Smart Street Lighting System using STM32 Microcontroller and ESP32
+T2  - 2023 International Conference on Sustainable Computing and Smart Systems (ICSCSS)
+SP  - 977
+EP  - 981
+PY  - 2023
+DO  - 10.1109/icscss57650.2023.10169466
+ER  - 
+
+TY  - JOUR
+AU  - Mohanty, Prajnyajit
+AU  - Pati, Umesh C.
+AU  - Mahapatra, Kamalakanta
+AU  - Mohanty, Saraju P.
+TI  - bSlight: Battery-Less Energy Autonomous Street Light Management System for Smart City
+JO  - IEEE Transactions on Sustainable Computing
+VL  - 9
+IS  - 1
+SP  - 100
+EP  - 114
+PY  - 2024
+DO  - 10.1109/tsusc.2023.3310884
+ER  - 
+
+TY  - CONF
+AU  - Ganvir, Pallavi H.
+AU  - Patil, Wani V.
+AU  - Sonaskar, Sandeep R.
+TI  - Smart Solar Street Light Using IoT: An Energy-Efficient Approach to Urban Lighting
+T2  - 2024 4th International Conference on Ubiquitous Computing and Intelligent Information Systems (ICUIS)
+SP  - 1745
+EP  - 1749
+PY  - 2024
+DO  - 10.1109/icuis64676.2024.10866668
+ER  - 
+
+TY  - JOUR
+AU  - Saputra, Tino
+AU  - Surapati, Untung
+TI  - Analysis of the Effectiveness of IoT-Based Automatic Street Lighting Control Using Linear Regression Method
+JO  - International Journal Software Engineering and Computer Science (IJSECS)
+VL  - 4
+IS  - 2
+SP  - 690
+EP  - 701
+PY  - 2024
+DO  - 10.35870/ijsecs.v4i2.2878
+ER  - 
+
+TY  - JOUR
+AU  - Atmojo, Fattah Satrio
+AU  - Nurchim
+AU  - Pramono
+TI  - Prototype of IoT Application for Monitoring Street Lighting by Utilizing Solar Power
+JO  - Generation Journal
+VL  - 9
+IS  - 2
+SP  - 94
+EP  - 104
+PY  - 2025
+DO  - 10.29407/gj.v9i2.25694
+ER  - 
+
+TY  - JOUR
+AU  - Putri, Ratna Ika
+AU  - Radianto, Donny
+AU  - Amalia, Zakiyah
+AU  - Abdullah, Ade Gafar
+AU  - Zakaria, Diky
+AU  - Hakim, Dadang Lukman
+TI  - Development of a Real-Time Monitoring Model for Solar-Powered Street Lighting Systems Using Internet of Things
+JO  - Engineering, Technology & Applied Science Research
+VL  - 15
+IS  - 6
+SP  - 29186
+EP  - 29193
+PY  - 2025
+DO  - 10.48084/etasr.13063
+ER  - 
+
+TY  - CONF
+AU  - Mani, V.
+AU  - Ragul, R.
+AU  - Raja, M.
+AU  - Sujitha, S.
+AU  - Sankaran, S.
+AU  - Madhan Kumar, C.
+TI  - IoT-Enabled Solar-Based Smart Street Lighting System Using ESP32 and Cloud Platforms
+T2  - 2025 6th International Conference on Inventive Research in Computing Applications (ICIRCA)
+SP  - 754
+EP  - 759
+PY  - 2025
+DO  - 10.1109/icirca65293.2025.11089762
+ER  - 
+
+TY  - JOUR
+AU  - Naeem, Umair
+AU  - Chadda, Ken
+AU  - Vahaji, Sara
+AU  - Ahmad, Jawad
+AU  - Li, Xiaodong
+AU  - Asadi, Ehsan
+TI  - Aerial Imaging-Based Soiling Detection System for Solar Photovoltaic Panel Cleanliness Inspection
+JO  - Sensors
+VL  - 25
+IS  - 3
+SP  - 738
+PY  - 2025
+DO  - 10.3390/s25030738
+ER  - 
+
+TY  - CONF
+AU  - Sarkar, Sushmita A.
+AU  - Nimbalkar, Anil D.
+AU  - More, Shreyas K.
+AU  - Kesarkar, Omkar S.
+AU  - Patil, Aryan S.
+TI  - Design of Solar Panel Monitoring System Using ESP32 & IoT
+T2  - 2024 IEEE International Conference on Smart Power Control and Renewable Energy (ICSPCRE)
+SP  - 1
+EP  - 6
+PY  - 2024
+DO  - 10.1109/icspcre62303.2024.10675117
+ER  - 
+
+TY  - CONF
+AU  - Pushpalatha, Boga Mary
+AU  - Jyothi, Ms. Boga
+AU  - Therissa, Ms K.
+AU  - Mavuri, ArunaKumari
+AU  - Himabindu, Bolem
+AU  - Prasad, Namballa Geetha
+TI  - Solar Panel Fault Detection and Monitoring Using IoT
+T2  - 2026 IEEE 2nd International Conference on Renewable Energy and Sustainable E-Mobility (RESEM)
+SP  - 1
+EP  - 5
+PY  - 2026
+DO  - 10.1109/resem70152.2026.11721791
+ER  - 
+
+TY  - JOUR
+AU  - Behmann, René
+AU  - Phan, Jack
+AU  - Root, Artur
+AU  - Schmidt, Michael
+AU  - Bessler, Wolfgang G.
+TI  - Integration of a lithium-ion battery in a micro-photovoltaic system: Passive versus active coupling architectures
+JO  - Solar Energy
+VL  - 262
+SP  - 111748
+PY  - 2023
+DO  - 10.1016/j.solener.2023.05.025
+ER  - 
+
+TY  - JOUR
+AU  - Mathew, Linta Eliya
+AU  - Panchal, Ashish K
+TI  - An Efficient Energy Conversion in Standalone Photovoltaic Lithium-Ion Battery System With Modified Pulse-Ripple-Current Charging
+JO  - IEEE Transactions on Energy Conversion
+VL  - 39
+IS  - 4
+SP  - 2377
+EP  - 2386
+PY  - 2024
+DO  - 10.1109/tec.2024.3405537
+ER  - 
+
+TY  - CONF
+AU  - Nimkar, Saurabh
+AU  - Khanapurkar, M. M.
+TI  - Edge Computing for IoT: A Use Case in Smart City Governance
+T2  - 2021 International Conference on Computational Intelligence and Computing Applications (ICCICA)
+SP  - 1
+EP  - 5
+PY  - 2021
+DO  - 10.1109/iccica52458.2021.9697263
+ER  - 
+
+TY  - RPRT
+AU  - Espressif Systems
+TI  - ESP32 Series Datasheet, Version 4.9
+PB  - Espressif Systems (Shanghai) Co., Ltd.
+PY  - 2025
+UR  - https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf
+ER  - 
+
+TY  - STAND
+ED  - Banks, Andrew
+ED  - Gupta, Rahul
+TI  - MQTT Version 3.1.1
+PB  - OASIS
+PY  - 2014
+UR  - https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
+ER  - 
+
+TY  - JOUR
+AU  - Enache, B.A.
+AU  - Banica, C.K.
+AU  - Bogdan, Ana Geroge
+TI  - Performance Analysis of MQTT Over Websocket for IoT Applications
+JO  - The Scientific Bulletin of Electrical Engineering Faculty
+VL  - 23
+IS  - 1
+SP  - 46
+EP  - 49
+PY  - 2023
+DO  - 10.2478/sbeef-2023-0008
+ER  - 
+
+TY  - JOUR
+AU  - Yamin, M. Ikrar
+AU  - Ariman, Ariman
+AU  - Marta Dinata, Riadi
+AU  - Purnomo, Niko
+TI  - Comparative Performance Evaluation of MQTT, WebSocket, and Firebase on ESP32-C3 for Real-Time IoT Communication
+JO  - JATI (Jurnal Mahasiswa Teknik Informatika)
+VL  - 10
+IS  - 3
+SP  - 3917
+EP  - 3923
+PY  - 2026
+DO  - 10.36040/jati.v10i3.18056
+ER  - 
+
+TY  - CONF
+AU  - Uba, Chineme
+AU  - Martinez, Salatiel
+AU  - Bokhari, Nico
+AU  - Li, Zhengquan
+AU  - Li, Ang
+AU  - Song, Zheng
+TI  - Smart-MQTT: QoS-Adaptive MQTT Middleware for Energy Efficient IoT Systems
+T2  - 2026 International Wireless Communications and Mobile Computing (IWCMC)
+SP  - 1677
+EP  - 1682
+PY  - 2026
+DO  - 10.1109/iwcmc69287.2026.11580029
+ER  - 
+
+TY  - JOUR
+AU  - Azhar, M. Azhar
+AU  - Azwar, Muhamad
+AU  - Asroni, Ondi
+TI  - Performance and Security Analysis of MQTT over TLS on ESP32-Based IoT Systems
+JO  - Journal of Applied Informatics and Computing
+VL  - 10
+IS  - 4
+SP  - 4144
+EP  - 4156
+PY  - 2026
+DO  - 10.30871/jaic.v10i4.13355
+ER  - 
+
+TY  - JOUR
+AU  - Jabbar, Waheb A.
+AU  - Keat, Tan Keng
+AU  - Dael, Fares A.
+AU  - Hong, Lee Chee
+AU  - Yussof, Yusra Farhana M.
+AU  - Nasir, Abdul
+TI  - Optimising urban lighting efficiency with IoT and LoRaWAN integration in smart street lighting systems
+JO  - Discover Internet of Things
+VL  - 5
+IS  - 1
+SP  - 64
+PY  - 2025
+DO  - 10.1007/s43926-025-00163-z
+ER  - 

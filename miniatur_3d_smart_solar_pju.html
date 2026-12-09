@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Miniatur 3D Maket — Smart Solar PJU IoT (Kelompok 2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060a14;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0b1220; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .toolbar-scroll { scrollbar-width: thin; scrollbar-color: rgba(100,116,139,0.6) transparent; }
+        .toolbar-scroll::-webkit-scrollbar { height: 4px; }
+        .toolbar-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.6); border-radius: 9999px; }
+        input[type="range"] { accent-color: #f59e0b; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- LEFT / TOP: 3D MINIATURE DIORAMA VIEWPORT                             -->
+    <!-- ===================================================================== -->
+    <div class="relative flex-1 h-[54vh] lg:h-full bg-[#060a14] overflow-hidden" id="canvas-container">
+
+        <!-- Fallback -->
+        <div id="webgl-fallback" class="hidden absolute inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6 text-center">
+            <div class="max-w-md bg-slate-900 border border-red-500/40 rounded-2xl p-5 space-y-2">
+                <div class="text-2xl">⚠️</div>
+                <h2 class="font-bold text-red-400">Gagal Memuat Engine 3D (Three.js / WebGL)</h2>
+                <p class="text-xs text-slate-300">Pastikan internet aktif untuk memuat Three.js CDN dan browser mendukung WebGL.</p>
+            </div>
+        </div>
+
+        <!-- TOP FLOATING BAR -->
+        <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-col gap-1.5 pointer-events-none">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl shadow-lg pointer-events-auto flex items-center gap-2.5">
+                    <span id="env-dot" class="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse shrink-0"></span>
+                    <div>
+                        <h1 class="text-xs sm:text-sm font-extrabold text-white leading-tight">
+                            Miniatur 3D Maket — Smart Solar PJU IoT
+                        </h1>
+                        <p class="text-[10px] sm:text-[11px] text-slate-400 leading-tight">
+                            Peta Penempatan 9 Komponen Fisik (Tiang • Kotak Kontrol • Jalan Mini) • Kelompok 2
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Interactive Display Controls -->
+                <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1 rounded-xl shadow-lg pointer-events-auto flex flex-wrap items-center gap-1">
+                    <button id="btn-box-lid" onclick="cycleLidMode()" class="px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-500/40 transition">
+                        📦 Tutup Box: Transparan
+                    </button>
+                    <button id="btn-explode" onclick="toggleExploded()" class="px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-purple-600/40 text-slate-300 border border-slate-700 transition">
+                        🧩 Bongkar (Explode): OFF
+                    </button>
+                    <button id="btn-callouts" onclick="cycleCalloutMode()" class="px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 transition">
+                        🏷️ Penunjuk: Nama + No
+                    </button>
+                    <button id="btn-daynight" onclick="toggleDayNight()" class="px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-indigo-600/35 hover:bg-indigo-500/50 text-indigo-100 border border-indigo-400/50 transition">
+                        🌙 Mode: Malam
+                    </button>
+                </div>
+            </div>
+
+            <!-- Camera View Presets -->
+            <div class="flex items-center gap-1 overflow-x-auto toolbar-scroll pb-1 pointer-events-auto">
+                <button data-cam="overview" onclick="setCameraView('overview')" class="cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-sky-600 text-white border border-sky-400/60 transition">
+                    🏙️ Maket Utuh
+                </button>
+                <button data-cam="pole_top" onclick="setCameraView('pole_top')" class="cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 border border-slate-700/80 transition">
+                    ☀️ Puncak Tiang (Panel, LDR, Lampu)
+                </button>
+                <button data-cam="box_inside" onclick="setCameraView('box_inside')" class="cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 border border-slate-700/80 transition">
+                    📦 Isi Box Kontrol (Semua Modul)
+                </button>
+                <button data-cam="box_front" onclick="setCameraView('box_front')" class="cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 border border-slate-700/80 transition">
+                    🔘 Depan Box (Tombol G13 &amp; LED Cas)
+                </button>
+                <button data-cam="top_plan" onclick="setCameraView('top_plan')" class="cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 border border-slate-700/80 transition">
+                    📐 Denah Atas (Tata Letak)
+                </button>
+            </div>
+        </div>
+
+        <!-- 3D HOVER TOOLTIP -->
+        <div id="tooltip-3d" class="hidden absolute z-30 pointer-events-none bg-slate-950/95 border border-sky-400/80 text-white px-3 py-2 rounded-xl shadow-2xl text-xs max-w-[270px] backdrop-blur-md">
+            <div id="tooltip-title" class="font-bold text-sky-400 mb-0.5 text-[12px]"></div>
+            <div id="tooltip-desc" class="text-slate-200 text-[11px] leading-relaxed"></div>
+        </div>
+
+        <!-- BOTTOM FLOATING STATUS BADGE -->
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-900/90 backdrop-blur-md border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-slate-200 pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 shadow-lg">
+                <span class="font-bold text-slate-400">Status Miniatur:</span>
+                <span id="hud-env" class="mono font-bold text-indigo-300">🌙 MALAM</span>
+                <span>•</span>
+                <span id="hud-lamp" class="mono font-bold text-amber-300">💡 LAMPU: NYALA 100%</span>
+                <span>•</span>
+                <span id="hud-chg" class="mono font-bold text-slate-400">🔋 TP4056: STANDBY</span>
+            </div>
+            <div class="hidden xl:flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border border-slate-800 px-2.5 py-1.5 rounded-xl text-[10px] text-slate-400 pointer-events-auto">
+                <span>🖱️ Drag: Putar 360°</span> • <span>Scroll: Zoom</span> • <span class="text-emerald-300 font-semibold">Klik Komponen / Tombol G13 di 3D!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT / BOTTOM: SIDEBAR COMPONENT LOCATOR, LIVE DEMO & DIY SPECS      -->
+    <!-- ===================================================================== -->
+    <div class="w-full lg:w-[445px] xl:w-[480px] h-[46vh] lg:h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col z-20">
+
+        <!-- 3 TABS HEADER -->
+        <div class="p-2.5 border-b border-slate-800 bg-slate-950/95">
+            <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button id="tab-map" onclick="switchTab('map')" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold bg-sky-500 text-slate-950 transition shadow">
+                    📍 9 Lokasi Komponen
+                </button>
+                <button id="tab-demo" onclick="switchTab('demo')" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition">
+                    🌙 Demo Siang/Malam
+                </button>
+                <button id="tab-diy" onclick="switchTab('diy')" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition">
+                    📏 Ukuran &amp; Bahan
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 1: COMPONENT PLACEMENT MAP (CLICK TO FLY TO EACH COMPONENT!) -->
+        <div id="panel-map" class="flex-1 overflow-y-auto p-3 space-y-2">
+            <div class="bg-sky-500/10 border border-sky-500/35 rounded-xl p-2.5 text-[11px] text-sky-100 leading-relaxed">
+                <strong>👆 Klik salah satu komponen di bawah</strong> agar kamera 3D langsung menyorot letaknya, membuka tutup box kontrol secara otomatis, dan menjelaskan cara pasangnya!
+            </div>
+            <div id="component-list" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 2: INTERACTIVE DAY / NIGHT / ECO / CAR DEMO -->
+        <div id="panel-demo" class="hidden flex-1 overflow-y-auto p-3.5 space-y-3">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-200">🌤️ Pilih Suasana Demo Presentasi:</span>
+                    <span id="demo-time-label" class="mono text-[11px] font-bold text-indigo-300">Malam (21:00)</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setSceneMood('day')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 transition">
+                        ☀️ Siang (Panel Ngecas)
+                    </button>
+                    <button onclick="setSceneMood('night_full')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-100 border border-indigo-400/50 transition">
+                        🌙 Malam (Lampu 100%)
+                    </button>
+                    <button onclick="setSceneMood('night_eco')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border border-emerald-500/45 transition">
+                        🌿 Malam (ECO Redup 45%)
+                    </button>
+                    <button onclick="setSceneMood('night_off')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                        ⛔ Paksa OFF (Tombol)
+                    </button>
+                </div>
+            </div>
+
+            <!-- PWM Brightness Slider -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-emerald-300">🎚️ Kecerahan MOSFET D4184 (G25):</span>
+                    <span id="demo-pwm-val" class="mono font-bold text-amber-300">100%</span>
+                </div>
+                <input type="range" id="demo-pwm-slider" min="0" max="100" value="100" oninput="onDemoPwmSlider(this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+                <p class="text-[11px] text-slate-400">Geser slider ini untuk melihat efek cahaya lampu PJU menerangi aspal jalan secara langsung di miniatur 3D!</p>
+            </div>
+
+            <!-- Interactive Car Headlight Anti-Flicker & Physical Button -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold text-slate-200">✨ Aksi Interaktif di Maket:</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="triggerCarPass()" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-500/45 transition">
+                        🚗 Mobil Lewat (Tes Anti-Kedip)
+                    </button>
+                    <button onclick="pressMaketButton()" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/50 transition">
+                        🔘 Pencet Tombol G13
+                    </button>
+                </div>
+                <div id="demo-feedback" class="text-[11px] rounded-lg p-2 bg-slate-900 border border-slate-800 text-slate-300 leading-relaxed">
+                    💡 Coba klik <strong>"🚗 Mobil Lewat"</strong> saat mode Malam — mobil mini akan melintas dengan lampu sorot, dan lampu PJU tetap stabil menyala (tidak berkedip mati!).
+                </div>
+            </div>
+
+            <!-- Box & Explode shortcuts -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold text-slate-200">🔍 Tampilan Struktur Maket:</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="cycleLidMode()" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition">
+                        📦 Ganti Tutup Box
+                    </button>
+                    <button onclick="toggleExploded()" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-purple-200 border border-slate-700 transition">
+                        🧩 Mode Bongkar (Explode)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: DIY DIMENSIONS, MATERIALS & ANTI-MISTAKE TIPS -->
+        <div id="panel-diy" class="hidden flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+            <div class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3 space-y-1.5">
+                <div class="font-extrabold text-emerald-300">📐 Ukuran Ideal Maket Meja (Ringkas &amp; Rapi)</div>
+                <ul class="space-y-1 text-slate-200 mono text-[11px]">
+                    <li>• <strong>Alas Maket:</strong> <code>30 cm × 22 cm</code> (kardus tebal / infraboard)</li>
+                    <li>• <strong>Jalan Aspal:</strong> lebar <code>10 cm</code> di sisi depan (kertas asturo hitam + garis putih)</li>
+                    <li>• <strong>Box Kontrol:</strong> <code>16 cm × 11 cm × 5,5 cm</code> di belakang trotoar (muat Breadboard 830 + Relay + MOSFET + TP4056 + Baterai!)</li>
+                    <li>• <strong>Tiang Lampu:</strong> tinggi <code>28 cm</code> (pipa PVC ½ inci / gulungan karton tebal / sedotan boba)</li>
+                    <li>• <strong>Lengan Lampu:</strong> menjorok <code>8–10 cm</code> ke arah tengah jalan</li>
+                </ul>
+            </div>
+
+            <div class="bg-amber-500/15 border border-amber-500/45 rounded-xl p-3 space-y-1.5">
+                <div class="font-extrabold text-amber-300">🚨 3 Rahasia Wajib Supaya Maket Tidak Error Pas Demo!</div>
+                <ol class="list-decimal pl-4 space-y-1.5 text-slate-200 leading-relaxed">
+                    <li><strong>Posisi Sensor LDR WAJIB di ATAS / PUNGGUNG kepala lampu (menghadap langit)!</strong> Jangan pernah taruh LDR di bawah cahaya LED PJU — kalau kena sinar lampunya sendiri, begitu lampu nyala LDR mengira sudah siang lalu lampunya mati-nyala sendiri!</li>
+                    <li><strong>Buat lubang kecil di dinding depan Box Kontrol tepat di depan LED TP4056</strong> (atau tutup box pakai mika/plastik bening) → supaya dosen langsung melihat <strong>LED Merah TP4056 menyala</strong> saat Panel Surya disorot senter HP tanpa perlu bongkar box!</li>
+                    <li><strong>Lubangi dinding kiri Box Kontrol pas sejajar port USB-C ESP32</strong> &amp; tempel <strong>Tombol `G13` di dinding luar box</strong> → kabel USB keluar rapi dan tombol fisik gampang dipencet saat demo <em>Offline-First</em>.</li>
+                </ol>
+            </div>
+
+            <div class="bg-sky-500/10 border border-sky-500/35 rounded-xl p-3 space-y-1.5">
+                <div class="font-bold text-sky-300">🛠️ Bahan Murah Bikin dalam 30 Menit:</div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-200">
+                    <span>• Kardus tebal / Infraboard</span>
+                    <span>• Kertas asturo hitam &amp; abu</span>
+                    <span>• Mika bening (tutup box)</span>
+                    <span>• Pipa PVC mini / Stik kayu</span>
+                    <span>• Double tape busa (tempel modul)</span>
+                    <span>• Lem tembak / Solasi hitam</span>
+                </div>
+                <p class="text-[11px] text-slate-400 pt-1">
+                    <em>Tip:</em> Rekatkan Breadboard, Relay, MOSFET, TP4056, &amp; Holder Baterai ke dasar box pakai <strong>double tape busa</strong> (jangan lem tembak langsung ke kaki solderan!) supaya gampang dilepas/diperbaiki jika ada kabel longgar.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // =========================================================================
+    // 1. COMPONENT CATALOG (9 ITEMS WITH EXACT LOCATIONS, CAMERAS & TIPS!)
+    // =========================================================================
+    const COMPONENTS = [
+        {
+            id: 'solar', num: 1, name: 'Panel Surya Mini 6V 1W', short: 'Panel Surya 6V 1W', color: '#38bdf8',
+            zone: 'Puncak Tiang (Tinggi ~28 cm)',
+            needsBoxOpen: false,
+            camPos: [6.2, 14.0, 8.6], camTarget: [0.0, 10.2, -0.2],
+            markerPos: [-2.6, 11.4, -0.2], anchorPos: [0.0, 10.5, -0.2],
+            desc: 'Dipasang paling atas di puncak tiang dengan kemiringan ~20° menghadap ke atas/depan supaya mudah disorot senter HP saat demo UAS. Kabel merah (+) & hitam (−) masuk ke lubang atas tiang lalu turun ke Dioda 1N5819 & TP4056 di dalam box.'
+        },
+        {
+            id: 'ldr', num: 2, name: 'Modul Sensor Cahaya LDR 4-Pin', short: 'Sensor LDR (Atas)', color: '#e879f9',
+            zone: 'Punggung Atas Kepala Lampu (Hadap Langit!)',
+            needsBoxOpen: false,
+            camPos: [6.4, 12.2, 9.2], camTarget: [0.0, 9.2, 1.4],
+            markerPos: [-3.4, 9.9, 1.8], anchorPos: [0.0, 9.45, 2.05],
+            desc: 'WAJIB dipasang di atas tudung kepala lampu menghadap ke langit — BUKAN di bawah LED! Tujuannya agar sensor hanya membaca cahaya lingkungan/tangan penutup, tidak tertipu oleh cahaya lampu PJU sendiri.'
+        },
+        {
+            id: 'lamp', num: 3, name: 'Kepala Lampu PJU (LED 5mm / 5V)', short: 'Lampu PJU LED', color: '#fbbf24',
+            zone: 'Ujung Lengan Tiang (Menghadap Jalan)',
+            needsBoxOpen: false,
+            camPos: [7.2, 10.6, 10.6], camTarget: [0.0, 7.2, 2.8],
+            markerPos: [3.2, 9.3, 3.0], anchorPos: [0.0, 8.9, 2.85],
+            desc: 'Terpasang di ujung lengan tiang menjorok ke arah aspal jalan. Di dalam tudung lampu terdapat LED 5mm + Resistor 220Ω (atau Lampu LED DC 5V) yang menyala penuh 100% dan meredup halus 45% (Mode ECO MOSFET).'
+        },
+        {
+            id: 'pole', num: 4, name: 'Tiang Berongga (Jalur Kabel Rapi)', short: 'Tiang Kabel (28 cm)', color: '#94a3b8',
+            zone: 'Di Trotoar Depan Kotak Kontrol (Tinggi 28 cm)',
+            needsBoxOpen: false,
+            camPos: [9.5, 9.5, 9.5], camTarget: [0.0, 5.2, -0.2],
+            markerPos: [2.8, 5.8, -0.2], anchorPos: [0.25, 5.5, -0.2],
+            desc: 'Berdiri kokoh di atas trotoar tepat di depan Box Kontrol (pakai pipa PVC mini / sedotan besar). Semua 7 kabel (2 Panel Surya + 3 Sensor LDR + 2 Lampu LED) tersembunyi rapi di dalam tiang dan langsung masuk ke Box Kontrol.'
+        },
+        {
+            id: 'esp32', num: 5, name: 'ESP32 38-Pin USB-C + Breadboard 830', short: 'ESP32 + Breadboard', color: '#38bdf8',
+            zone: 'Dalam Box Kontrol (Sisi Kiri-Belakang)',
+            needsBoxOpen: true,
+            camPos: [-6.5, 8.6, 5.2], camTarget: [-2.4, 1.3, -2.8],
+            markerPos: [-5.2, 4.3, -2.8], anchorPos: [-2.9, 1.4, -2.8],
+            desc: 'Direkatkan pakai double tape busa di sisi KIRI dalam box, dengan port USB-C menghadap pas ke lubang dinding kiri box agar kabel USB-C Laptop/Powerbank mudah dicolok. Dioda 1N5819 & 2×10kΩ tertancap rapi di sebelah kanan ESP32.'
+        },
+        {
+            id: 'relay', num: 6, name: 'Modul Relay 2CH Merah (TONGLING)', short: 'Relay 2CH Merah', color: '#f87171',
+            zone: 'Dalam Box Kontrol (Tengah-Belakang)',
+            needsBoxOpen: true,
+            camPos: [0.2, 8.4, 5.6], camTarget: [0.3, 1.4, -3.8],
+            markerPos: [-0.8, 4.8, -4.8], anchorPos: [0.35, 1.6, -3.95],
+            desc: 'Diletakkan di tengah-belakang dalam box (dekat kabel dari ESP32 G26 & dekat tiang). Pakai Channel 1 (DC+/DC−/IN1 di depan, COM1/NO1 di belakang), jumper kuning S1 & S2 di posisi H.'
+        },
+        {
+            id: 'mosfet', num: 7, name: 'Driver MOSFET PWM D4184', short: 'MOSFET PWM D4184', color: '#34d399',
+            zone: 'Dalam Box Kontrol (Kanan-Belakang)',
+            needsBoxOpen: true,
+            camPos: [5.8, 8.4, 4.8], camTarget: [2.7, 1.3, -3.7],
+            markerPos: [5.2, 4.5, -3.8], anchorPos: [2.85, 1.3, -3.95],
+            desc: 'Diletakkan tepat di sebelah kanan Relay & dekat saluran kabel tiang, agar kabel OUT+/OUT− menuju tiang lampu super pendek! Pin TRIG/PWM terhubung ke G25 ESP32 untuk fitur redup Eco-Dimming 45%.'
+        },
+        {
+            id: 'tp_batt', num: 8, name: 'TP4056 6-Pin + Baterai 18650 (3,6V)', short: 'TP4056 + Baterai 18650', color: '#60a5fa',
+            zone: 'Dalam Box Kontrol (Depan-Kanan, Dekat Jendela LED)',
+            needsBoxOpen: true,
+            camPos: [4.8, 7.6, 6.2], camTarget: [1.5, 1.3, -1.8],
+            markerPos: [5.2, 3.3, -1.0], anchorPos: [2.2, 1.3, -1.9],
+            desc: 'Holder Baterai 18650 & TP4056 diletakkan di bagian DEPAN box agar baterai mudah dicabut saat demo bukti tenaga surya, dan LED merah charger TP4056 langsung terlihat dari jendela mika depan box!'
+        },
+        {
+            id: 'button', num: 9, name: 'Tombol Manual Fisik (Pin G13)', short: 'Tombol Manual G13', color: '#c084fc',
+            zone: 'Dinding Luar Depan Box Kontrol',
+            needsBoxOpen: false,
+            camPos: [-4.2, 5.2, 6.8], camTarget: [-2.4, 1.7, -0.7],
+            markerPos: [-5.2, 2.5, 0.7], anchorPos: [-2.4, 1.75, -0.72],
+            desc: 'Dipasang di dinding LUAR depan box kontrol (diberi label "MODE") supaya kamu atau dosen bisa langsung menekan tombol fisik (AUTO → ON → ECO 45% → OFF) tanpa membuka tutup box!'
+        }
+    ];
+
+    // =========================================================================
+    // 2. APP STATE
+    // =========================================================================
+    const state = {
+        activeTab: 'map',
+        selectedId: null,
+        lidMode: 'transparent',  // 'transparent' | 'open' | 'closed'
+        exploded: false,
+        calloutMode: 'full',     // 'full' | 'num' | 'off'
+        isNight: true,
+        lampMode: 'ON',          // 'ON' | 'ECO' | 'OFF' | 'AUTO'
+        pwmPct: 100,             // 0..100
+        carActive: false,
+        carX: -11.5
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE SETUP
+    // =========================================================================
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let ambientLight, hemiLight, sunDirLight, moonLight, streetSpot, streetPoint;
+    let sunMesh, moonMesh, starField;
+    let boxLidGroup, boxLidMat, boxFrontWinMat;
+    let lampLedMat, lampConeMesh, roadGlowMesh;
+    let tpChrgLedMat, relayLedMat, mosfetLedMat, extBtnCap;
+    let carGroup, carHeadlightL, carHeadlightR, carBeamMesh;
+    let highlightHalo;
+
+    // Explodable groups { obj, baseY, explodeY }
+    const explodeParts = [];
+    const interactiveMeshes = [];
+    const calloutItems = []; // { id, fullSpr, numSpr, line, baseY, explodeOffY }
+
+    const cameraPresets = {
+        overview:   { pos: new THREE.Vector3(17.2, 15.2, 20.4), target: new THREE.Vector3(0.0, 5.4, -0.4) },
+        pole_top:   { pos: new THREE.Vector3(7.4, 13.8, 9.8),   target: new THREE.Vector3(0.0, 9.6, 1.2) },
+        box_inside: { pos: new THREE.Vector3(-5.2, 7.2, 4.2),   target: new THREE.Vector3(-0.1, 1.3, -2.9) },
+        box_front:  { pos: new THREE.Vector3(-0.8, 4.6, 7.6),   target: new THREE.Vector3(-0.2, 1.7, -1.6) },
+        top_plan:   { pos: new THREE.Vector3(0.0, 23.5, 0.01),  target: new THREE.Vector3(0.0, 1.0, -0.4) }
+    };
+    let camAnim = null;
+    let btnAnim = 0;
+
+    function initThree() {
+        const container = document.getElementById('canvas-container');
+        if (typeof THREE === 'undefined') {
+            document.getElementById('webgl-fallback').classList.remove('hidden');
+            return;
+        }
+        try {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x091124);
+            scene.fog = new THREE.FogExp2(0x091124, 0.014);
+
+            camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 160);
+            camera.position.copy(cameraPresets.overview.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.07;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02;
+            controls.minDistance = 5;
+            controls.maxDistance = 42;
+            controls.target.copy(cameraPresets.overview.target);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2(-99, -99);
+
+            setupSkyAndLights();
+            buildDioramaBaseAndRoad();
+            buildControlBoxAndInternals();
+            buildStreetLightPoleAndTop();
+            buildMiniCar();
+            buildSceneryProps();
+            buildCalloutsAndHalo();
+
+            renderer.domElement.addEventListener('pointermove', onPointerMove);
+            renderer.domElement.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('resize', onWindowResize);
+
+            renderComponentList();
+            applyDayNightAndLamp();
+            applyLidAndExplodeTargets();
+            applyCalloutVisibility();
+            animate();
+        } catch (err) {
+            console.error(err);
+            document.getElementById('webgl-fallback').classList.remove('hidden');
+        }
+    }
+
+    // =========================================================================
+    // 4. HELPERS (CANVAS TEXTURES, LABELS, INTERACTION)
+    // =========================================================================
+    function makeTex(w, h, fn) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        fn(ctx, w, h);
+        const t = new THREE.CanvasTexture(c);
+        t.anisotropy = 8;
+        t.needsUpdate = true;
+        return t;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function tagClick(obj, title, desc, compId = null, onClickFn = null) {
+        obj.userData.tooltipTitle = title;
+        obj.userData.tooltipDesc = desc;
+        obj.userData.compId = compId;
+        if (onClickFn) obj.userData.onClick = onClickFn;
+        interactiveMeshes.push(obj);
+    }
+
+    // =========================================================================
+    // 5. SKY, SUN/MOON, STARS & LIGHTS
+    // =========================================================================
+    function setupSkyAndLights() {
+        ambientLight = new THREE.AmbientLight(0x94a3b8, 0.55);
+        scene.add(ambientLight);
+
+        hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.45);
+        scene.add(hemiLight);
+
+        sunDirLight = new THREE.DirectionalLight(0xfffbeb, 0.35);
+        sunDirLight.position.set(12, 22, 10);
+        sunDirLight.castShadow = true;
+        sunDirLight.shadow.mapSize.set(2048, 2048);
+        const d = 16;
+        sunDirLight.shadow.camera.left = -d; sunDirLight.shadow.camera.right = d;
+        sunDirLight.shadow.camera.top = d;  sunDirLight.shadow.camera.bottom = -d;
+        sunDirLight.shadow.bias = -0.0006;
+        scene.add(sunDirLight);
+
+        moonLight = new THREE.DirectionalLight(0x60a5fa, 0.42);
+        moonLight.position.set(-10, 16, -8);
+        scene.add(moonLight);
+
+        // Decorative floating Sun & Moon orbs high in background
+        sunMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(1.4, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        sunMesh.position.set(14, 18, -14);
+        scene.add(sunMesh);
+
+        moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(1.05, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+        );
+        moonMesh.position.set(-13, 17, -15);
+        scene.add(moonMesh);
+
+        // Subtle starfield for Night Mode
+        const starGeo = new THREE.BufferGeometry();
+        const starPts = [];
+        for (let i = 0; i < 220; i++) {
+            const r = 36 + Math.random() * 25;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI * 0.45;
+            starPts.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 4, r * Math.sin(phi) * Math.sin(theta));
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPts, 3));
+        starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.22, transparent: true, opacity: 0.85 }));
+        scene.add(starField);
+    }
+
+    // =========================================================================
+    // 6. DIORAMA PLINTH, ASPHALT ROAD, SIDEWALK & LAWN (30cm x 22cm SCALE)
+    // =========================================================================
+    function buildDioramaBaseAndRoad() {
+        // Wooden/Dark Studio Table Base Plinth (18u x 13u = 30cm x 22cm scale!)
+        const plinth = new THREE.Mesh(
+            new THREE.BoxGeometry(18.4, 0.72, 13.4),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.1 })
+        );
+        plinth.position.y = 0.36;
+        plinth.receiveShadow = true;
+        plinth.castShadow = true;
+        scene.add(plinth);
+
+        // Subtle studio floor shadow catcher under plinth
+        const studioFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(90, 90),
+            new THREE.MeshStandardMaterial({ color: 0x060b14, roughness: 0.95 })
+        );
+        studioFloor.rotation.x = -Math.PI / 2;
+        studioFloor.receiveShadow = true;
+        scene.add(studioFloor);
+
+        // Top Diorama Surface Texture (Asphalt road front, Sidewalk middle, Grass back!)
+        const baseTex = makeTex(1200, 880, (ctx, w, h) => {
+            // Back grass zone (0..420)
+            ctx.fillStyle = '#1f4d2e';
+            ctx.fillRect(0, 0, w, 410);
+            // Subtle grass speckle
+            for (let i = 0; i < 1600; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(74, 222, 128, 0.10)' : 'rgba(20, 83, 45, 0.25)';
+                ctx.fillRect(Math.random() * w, Math.random() * 405, 5, 5);
+            }
+
+            // Sidewalk concrete strip (410..535)
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(0, 410, w, 125);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3;
+            for (let x = 0; x <= w; x += 75) {
+                ctx.beginPath(); ctx.moveTo(x, 410); ctx.lineTo(x, 535); ctx.stroke();
+            }
+            // Black-white curb stripes!
+            for (let x = 0; x < w; x += 60) {
+                ctx.fillStyle = ((x / 60) % 2 === 0) ? '#f8fafc' : '#1e293b';
+                ctx.fillRect(x, 520, 60, 16);
+            }
+
+            // Asphalt Road (536..880)
+            ctx.fillStyle = '#1e2430';
+            ctx.fillRect(0, 536, w, h - 536);
+            for (let i = 0; i < 2400; i++) {
+                ctx.fillStyle = 'rgba(255,255,255,0.035)';
+                ctx.fillRect(Math.random() * w, 538 + Math.random() * (h - 538), 3, 3);
+            }
+            // White edge road line
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(0, 558, w, 8);
+            ctx.fillRect(0, h - 24, w, 8);
+            // Dashed center road divider
+            ctx.fillStyle = '#facc15';
+            for (let x = 35; x < w; x += 130) {
+                ctx.fillRect(x, 706, 75, 12);
+            }
+
+            // Scale ruler stamp on corner
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            roundRect(ctx, 20, 18, 345, 42, 8);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 20px JetBrains Mono, monospace';
+            ctx.fillText('MAKET PJU SURYA • 30 × 22 cm', 36, 46);
+        });
+
+        const topPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(18.0, 13.0),
+            new THREE.MeshStandardMaterial({ map: baseTex, roughness: 0.85 })
+        );
+        topPlane.rotation.x = -Math.PI / 2;
+        topPlane.position.y = 0.73;
+        topPlane.receiveShadow = true;
+        scene.add(topPlane);
+
+        // Raised concrete sidewalk slab for crisp 3D curb step
+        const curb = new THREE.Mesh(
+            new THREE.BoxGeometry(18.0, 0.16, 1.9),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 })
+        );
+        curb.position.set(0, 0.80, 0.35);
+        curb.receiveShadow = true;
+        scene.add(curb);
+
+        // Warm illuminated light pool on the asphalt road (scales with streetlamp PWM!)
+        const glowTex = makeTex(256, 256, (ctx, w, h) => {
+            const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 124);
+            g.addColorStop(0, 'rgba(253, 224, 71, 0.75)');
+            g.addColorStop(0.5, 'rgba(251, 191, 36, 0.30)');
+            g.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+        });
+        roadGlowMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(8.5, 6.2),
+            new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.85, depthWrite: false })
+        );
+        roadGlowMesh.rotation.x = -Math.PI / 2;
+        roadGlowMesh.position.set(0.0, 0.75, 2.55);
+        scene.add(roadGlowMesh);
+    }
+
+    // =========================================================================
+    // 7. BASE CONTROL BOX + ALL INTERNAL COMPONENTS (ESP32, RELAY, MOSFET, TP, BATT)
+    // =========================================================================
+    function buildControlBoxAndInternals() {
+        // Control Box centered at (X = -0.3, Z = -2.8), size 10.0u x 2.6u x 4.6u (~16cm x 11cm x 5.5cm)
+        const bx = -0.3, bz = -3.0, bw = 10.0, bh = 2.65, bd = 4.6;
+        const baseY = 0.74;
+
+        const boxWallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.15 });
+        const boxFloor = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.18, bd), boxWallMat);
+        boxFloor.position.set(bx, baseY + 0.09, bz);
+        boxFloor.receiveShadow = true;
+        scene.add(boxFloor);
+
+        // 4 outer walls (slightly translucent front window on right-front for TP4056 LED!)
+        const wallH = bh - 0.18;
+        const wallY = baseY + 0.18 + wallH / 2;
+
+        // Back wall
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(bw, wallH, 0.18), boxWallMat);
+        backWall.position.set(bx, wallY, bz - bd / 2 + 0.09);
+        backWall.castShadow = true;
+        scene.add(backWall);
+
+        // Left wall (with USB-C cable slot!)
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, wallH, bd), boxWallMat);
+        leftWall.position.set(bx - bw / 2 + 0.09, wallY, bz);
+        leftWall.castShadow = true;
+        scene.add(leftWall);
+
+        // Right wall
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, wallH, bd), boxWallMat);
+        rightWall.position.set(bx + bw / 2 - 0.09, wallY, bz);
+        rightWall.castShadow = true;
+        scene.add(rightWall);
+
+        // Front wall (facing road/viewer, +Z) with clean non-overlapping labels!
+        const frontTex = makeTex(768, 220, (ctx, w, h) => {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            // Left button label (centered right above/below purple button at x ~ 335!)
+            ctx.fillStyle = '#c084fc';
+            ctx.font = 'bold 22px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('TOMBOL MODE (G13)', 335, 48);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 16px Inter, sans-serif';
+            ctx.fillText('AUTO • ON • ECO • OFF', 335, 196);
+            // Right badge cleanly clear of button
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 24px Inter, sans-serif';
+            ctx.fillText('BOX KONTROL', 615, 98);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 18px JetBrains Mono, monospace';
+            ctx.fillText('SMART SOLAR PJU', 615, 134);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 15px Inter, sans-serif';
+            ctx.fillText('JENDELA LED CAS →', 615, 174);
+        });
+        const frontLeft = new THREE.Mesh(
+            new THREE.BoxGeometry(bw * 0.65, wallH, 0.18),
+            new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.5 })
+        );
+        frontLeft.position.set(bx - bw * 0.175, wallY, bz + bd / 2 - 0.09);
+        scene.add(frontLeft);
+
+        // Clear acrylic inspection window on front-right so Red TP4056 LED shines through!
+        boxFrontWinMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1
+        });
+        const frontWin = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.33, wallH * 0.72, 0.10), boxFrontWinMat);
+        frontWin.position.set(bx + bw * 0.315, wallY, bz + bd / 2 - 0.09);
+        scene.add(frontWin);
+
+        // Removable / Transparent Acrylic Top Lid (Animates UP in Open / Explode mode!)
+        boxLidGroup = new THREE.Group();
+        boxLidMat = new THREE.MeshStandardMaterial({
+            color: 0x94a3b8, transparent: true, opacity: 0.25, roughness: 0.15, metalness: 0.2
+        });
+        const lidPlate = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, 0.14, bd + 0.16), boxLidMat);
+        lidPlate.position.set(bx, baseY + bh + 0.07, bz);
+        boxLidGroup.add(lidPlate);
+        // Lid rim outline
+        const lidRim = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(bw + 0.16, 0.14, bd + 0.16)),
+            new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+        );
+        lidRim.position.copy(lidPlate.position);
+        boxLidGroup.add(lidRim);
+        scene.add(boxLidGroup);
+        explodeParts.push({ obj: boxLidGroup, baseY: 0, explodeY: 4.0 });
+
+        // ---- EXTERNAL COMPONENT #9: PUSH BUTTON G13 ON FRONT OUTER WALL ----
+        const btnBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.46, 0.22, 20),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 })
+        );
+        btnBase.rotation.x = Math.PI / 2;
+        btnBase.position.set(-2.4, wallY - 0.05, bz + bd / 2 + 0.08);
+        scene.add(btnBase);
+
+        extBtnCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.30, 0.32, 0.28, 20),
+            new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.35, roughness: 0.3 })
+        );
+        extBtnCap.rotation.x = Math.PI / 2;
+        extBtnCap.position.set(-2.4, wallY - 0.05, bz + bd / 2 + 0.24);
+        scene.add(extBtnCap);
+        tagClick(extBtnCap, '[9] Tombol Manual G13 (KLIK UNTUK TES!)',
+            'Terpasang di dinding luar box kontrol. Klik tombol ungu ini untuk ganti mode ON → ECO 45% → OFF → AUTO!', 'button', pressMaketButton);
+
+        // ---- INTERNAL COMPONENTS GROUP (SLIGHTLY LIFTS IN EXPLODE VIEW!) ----
+        const internalsGroup = new THREE.Group();
+        const iy = baseY + 0.20;
+
+        // [5] Breadboard 830 + ESP32 38-Pin USB-C (Left inside box!)
+        const bbMini = new THREE.Mesh(
+            new THREE.BoxGeometry(4.1, 0.26, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 })
+        );
+        bbMini.position.set(-2.9, iy + 0.13, bz + 0.2);
+        internalsGroup.add(bbMini);
+
+        // ESP32 Black PCB + Silver WiFi Shield + USB-C Cable exiting LEFT wall!
+        const espPcb = new THREE.Mesh(
+            new THREE.BoxGeometry(2.1, 0.16, 1.25),
+            new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 })
+        );
+        espPcb.position.set(-3.7, iy + 0.38, bz + 0.2);
+        internalsGroup.add(espPcb);
+        const espShield = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.16, 0.72),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.28 })
+        );
+        espShield.position.set(-3.2, iy + 0.50, bz + 0.2);
+        internalsGroup.add(espShield);
+        // Tiny Diode 1N5819 & 2x 10kOhm on right half of mini breadboard
+        const miniDiode = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        miniDiode.rotation.z = Math.PI / 2;
+        miniDiode.position.set(-1.55, iy + 0.36, bz + 0.55);
+        internalsGroup.add(miniDiode);
+        const miniRes = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.38, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        miniRes.rotation.z = Math.PI / 2;
+        miniRes.position.set(-1.55, iy + 0.36, bz + 0.05);
+        internalsGroup.add(miniRes);
+
+        // USB-C Cable exiting cleanly out of LEFT box wall!
+        const usbPlug = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 0.48), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        usbPlug.position.set(bx - bw / 2 - 0.25, iy + 0.40, bz + 0.2);
+        internalsGroup.add(usbPlug);
+        const usbCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(bx - bw / 2 - 0.5, iy + 0.40, bz + 0.2),
+            new THREE.Vector3(bx - bw / 2 - 1.5, iy + 0.20, bz + 0.4),
+            new THREE.Vector3(bx - bw / 2 - 2.6, 0.85, bz + 1.1)
+        ]);
+        internalsGroup.add(new THREE.Mesh(
+            new THREE.TubeGeometry(usbCurve, 16, 0.11, 10, false),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+        ));
+        tagClick(espPcb, '[5] ESP32 38-Pin USB-C + Breadboard',
+            'Dipasang di sisi KIRI dalam box, port USB-C menghadap lubang dinding kiri agar mudah colok ke Laptop/Powerbank!', 'esp32');
+
+        // [6] Red 2-Channel TONGLING Relay Module (Center-Back inside box!)
+        const relPcb = new THREE.Mesh(
+            new THREE.BoxGeometry(2.1, 0.16, 1.85),
+            new THREE.MeshStandardMaterial({ color: 0xc42421, roughness: 0.45 })
+        );
+        relPcb.position.set(0.35, iy + 0.10, bz - 0.95);
+        internalsGroup.add(relPcb);
+        [-0.42, 0.42].forEach(rx => {
+            const cube = new THREE.Mesh(
+                new THREE.BoxGeometry(0.76, 0.72, 0.90),
+                new THREE.MeshStandardMaterial({ color: 0x1d68d6, roughness: 0.25 })
+            );
+            cube.position.set(0.35 + rx, iy + 0.54, bz - 1.10);
+            internalsGroup.add(cube);
+        });
+        const relTerm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 0.38), new THREE.MeshStandardMaterial({ color: 0x1d5fd6 }));
+        relTerm.position.set(0.55, iy + 0.36, bz - 0.25);
+        internalsGroup.add(relTerm);
+        relayLedMat = new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 2.0 });
+        const relLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.14), relayLedMat);
+        relLed.position.set(-0.20, iy + 0.22, bz - 0.42);
+        internalsGroup.add(relLed);
+        tagClick(relPcb, '[6] Modul Relay 2CH Merah (TONGLING)',
+            'Diletakkan di tengah-belakang dalam box (pakai CH1, jumper S1=H). Memutus-nyambung listrik Baterai 18650 ke MOSFET & Lampu.', 'relay');
+
+        // [7] MOSFET PWM D4184 Module (Right-Back inside box, right next to pole base!)
+        const mosPcb = new THREE.Mesh(
+            new THREE.BoxGeometry(1.75, 0.16, 1.35),
+            new THREE.MeshStandardMaterial({ color: 0x0d4a8a, roughness: 0.4 })
+        );
+        mosPcb.position.set(2.85, iy + 0.10, bz - 0.95);
+        internalsGroup.add(mosPcb);
+        [-0.62, 0.62].forEach(mx => {
+            const gTerm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.85), new THREE.MeshStandardMaterial({ color: 0x059669 }));
+            gTerm.position.set(2.85 + mx, iy + 0.38, bz - 0.95);
+            internalsGroup.add(gTerm);
+        });
+        [-0.18, 0.18].forEach(ix => {
+            const ic = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.36), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+            ic.position.set(2.85 + ix, iy + 0.24, bz - 0.95);
+            internalsGroup.add(ic);
+        });
+        mosfetLedMat = new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 2.0 });
+        const mosLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.14), mosfetLedMat);
+        mosLed.position.set(2.85, iy + 0.22, bz - 0.55);
+        internalsGroup.add(mosLed);
+        tagClick(mosPcb, '[7] Driver MOSFET PWM D4184',
+            'Diletakkan di kanan-belakang box dekat kaki tiang. Mengatur kecerahan Lampu PJU (100% Terang ↔ 45% Eco-Dimming) via sinyal PWM pin G25!', 'mosfet');
+
+        // [8] TP4056 6-Pin + Holder Baterai 18650 (Front-Right inside box, visible through clear window!)
+        const tpPcb = new THREE.Mesh(
+            new THREE.BoxGeometry(1.55, 0.16, 1.10),
+            new THREE.MeshStandardMaterial({ color: 0x0c4a8a, roughness: 0.4 })
+        );
+        tpPcb.position.set(3.15, iy + 0.10, bz + 1.10);
+        internalsGroup.add(tpPcb);
+        tpChrgLedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 0.0 });
+        const tpLed = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), tpChrgLedMat);
+        tpLed.position.set(3.35, iy + 0.24, bz + 1.35);
+        internalsGroup.add(tpLed);
+
+        // 18650 Battery Holder + Green Cell
+        const holder = new THREE.Mesh(
+            new THREE.BoxGeometry(2.65, 0.55, 1.10),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 })
+        );
+        holder.position.set(0.65, iy + 0.28, bz + 1.15);
+        internalsGroup.add(holder);
+        const cell = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.38, 0.38, 2.30, 20),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3, metalness: 0.15 })
+        );
+        cell.rotation.z = Math.PI / 2;
+        cell.position.set(0.65, iy + 0.52, bz + 1.15);
+        internalsGroup.add(cell);
+        tagClick(holder, '[8] Baterai 18650 (3,6V) + TP4056 6-Pin',
+            'Diletakkan di DEPAN box dekat jendela mika agar LED merah charger TP4056 langsung terlihat saat Panel Surya disorot senter HP & baterai mudah dicabut saat demo!', 'tp_batt');
+        tagClick(tpPcb, '[8] Modul Charger TP4056 6-Pin Proteksi',
+            'Mengisi baterai 18650 dari Panel Surya 6V. LED merah menyala saat Panel Surya kena cahaya!', 'tp_batt');
+
+        // Internal colorful jumper bundle ribbons connecting modules neatly inside the box
+        function miniWire(pts, col) {
+            const c = new THREE.CatmullRomCurve3(pts);
+            internalsGroup.add(new THREE.Mesh(
+                new THREE.TubeGeometry(c, 16, 0.045, 8, false),
+                new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 })
+            ));
+        }
+        miniWire([new THREE.Vector3(-2.8, iy+0.4, bz-0.3), new THREE.Vector3(-1.2, iy+0.7, bz-0.6), new THREE.Vector3(0.4, iy+0.4, bz-0.3)], 0xfacc15); // G26 -> Relay
+        miniWire([new THREE.Vector3(-2.6, iy+0.4, bz-0.3), new THREE.Vector3(0.2, iy+0.85, bz-0.5), new THREE.Vector3(2.8, iy+0.35, bz-0.4)], 0x10b981); // G25 -> MOSFET
+        miniWire([new THREE.Vector3(1.9, iy+0.4, bz+1.1), new THREE.Vector3(2.4, iy+0.4, bz+1.1)], 0xef4444); // Batt -> TP4056
+        miniWire([new THREE.Vector3(2.5, iy+0.3, bz+0.8), new THREE.Vector3(1.5, iy+0.55, bz+0.1), new THREE.Vector3(0.1, iy+0.45, bz-1.7)], 0xdc2626); // TP OUT+ -> Relay COM1
+        miniWire([new THREE.Vector3(0.4, iy+0.45, bz-1.7), new THREE.Vector3(1.5, iy+0.65, bz-1.5), new THREE.Vector3(2.2, iy+0.45, bz-1.0)], 0xf97316); // Relay NO1 -> MOSFET DC+
+
+        scene.add(internalsGroup);
+        explodeParts.push({ obj: internalsGroup, baseY: 0, explodeY: 1.5 });
+    }
+
+    // =========================================================================
+    // 8. STREET-LIGHT POLE, LAMP HEAD, LDR ON TOP, & SOLAR PANEL AT PEAK
+    // =========================================================================
+    function buildStreetLightPoleAndTop() {
+        // Stands cleanly ON THE SIDEWALK right in front of the Control Box (never piercing inside the box!)
+        const px = 0.0, pz = -0.20;
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+
+        // Base flange bolted to sidewalk
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.74, 0.24, 24), poleMat);
+        flange.position.set(px, 0.98, pz);
+        flange.castShadow = true;
+        scene.add(flange);
+
+        // Main hollow mast rising to Y = 9.4 (28 cm real scale!)
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 8.6, 20), poleMat);
+        mast.position.set(px, 5.2, pz);
+        mast.castShadow = true;
+        scene.add(mast);
+        tagClick(mast, '[4] Tiang Lampu Berongga (28 cm)',
+            'Berdiri di trotoar depan Box Kontrol. Semua kabel dari Panel Surya, Sensor LDR, dan Lampu LED masuk rapi lewat dalam tiang menuju Box Kontrol!', 'pole');
+
+        // Cable conduit bridge entering cleanly from Pole back into Control Box front wall!
+        const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        conduit.rotation.x = Math.PI / 2;
+        conduit.position.set(px, 1.35, pz - 0.38);
+        scene.add(conduit);
+
+        // ---- [3] CURVED ARM + COBRA-HEAD STREETLAMP + LED DIFFUSER ----
+        const lampGroup = new THREE.Group();
+        const armCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(px, 8.7, pz),
+            new THREE.Vector3(px, 9.25, pz + 0.7),
+            new THREE.Vector3(px, 9.15, pz + 1.9),
+            new THREE.Vector3(px, 9.0, pz + 2.6)
+        ]);
+        const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 20, 0.15, 12, false), poleMat);
+        arm.castShadow = true;
+        lampGroup.add(arm);
+
+        // Sleek Cobra-Head Streetlamp Housing facing DOWN toward asphalt road
+        const housing = new THREE.Mesh(
+            new THREE.BoxGeometry(1.55, 0.36, 2.25),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.4 })
+        );
+        housing.position.set(px, 9.0, pz + 3.05);
+        housing.castShadow = true;
+        lampGroup.add(housing);
+
+        // Glowing LED Diffuser Plate underneath housing
+        lampLedMat = new THREE.MeshStandardMaterial({
+            color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 3.6, roughness: 0.2
+        });
+        const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.10, 1.80), lampLedMat);
+        diffuser.position.set(px, 8.80, pz + 3.05);
+        lampGroup.add(diffuser);
+        tagClick(housing, '[3] Kepala Lampu PJU LED',
+            'Di dalam tudung ini dipasang LED 5mm + Resistor 220Ω (atau Lampu LED 5V). Menghadap lurus ke bawah menerangi jalan mini!', 'lamp');
+
+        // Volumetric Warm Light Cone + Real SpotLight + PointLight
+        lampConeMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(4.4, 8.2, 28, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false })
+        );
+        lampConeMesh.position.set(px, 4.7, pz + 3.15);
+        lampGroup.add(lampConeMesh);
+
+        streetSpot = new THREE.SpotLight(0xfde68a, 4.2, 26, Math.PI / 3.4, 0.65);
+        streetSpot.position.set(px, 8.7, pz + 3.05);
+        streetSpot.target.position.set(px, 0.7, pz + 3.2);
+        streetSpot.castShadow = true;
+        lampGroup.add(streetSpot);
+        lampGroup.add(streetSpot.target);
+
+        streetPoint = new THREE.PointLight(0xfbbf24, 1.4, 12, 2.0);
+        streetPoint.position.set(px, 8.2, pz + 3.05);
+        lampGroup.add(streetPoint);
+
+        scene.add(lampGroup);
+        explodeParts.push({ obj: lampGroup, baseY: 0, explodeY: 0.8 });
+
+        // ---- [2] LDR SENSOR MOUNTED ON TOP BACK OF LAMP HEAD (FACING SKY!) ----
+        const ldrGroup = new THREE.Group();
+        const ldrPcb = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.14, 0.68),
+            new THREE.MeshStandardMaterial({ color: 0x0c4a8a, roughness: 0.4 })
+        );
+        ldrPcb.position.set(px, 9.28, pz + 2.25);
+        ldrGroup.add(ldrPcb);
+
+        const ldrTex = makeTex(128, 128, (ctx, w, h) => {
+            ctx.fillStyle = '#e7c697';
+            ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            for (let y = 26; y <= 102; y += 22) {
+                ctx.moveTo(20, y); ctx.bezierCurveTo(50, y - 10, 78, y + 10, 108, y);
+            }
+            ctx.stroke();
+        });
+        const ldrCell = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.24, 0.12, 18),
+            new THREE.MeshStandardMaterial({ map: ldrTex, roughness: 0.45 })
+        );
+        ldrCell.position.set(px, 9.48, pz + 2.25);
+        ldrGroup.add(ldrCell);
+        tagClick(ldrPcb, '[2] Sensor Cahaya LDR (HADAP LANGIT!)',
+            'WAJIB ditaruh di ATAS tudung lampu menghadap langit supaya tidak terkena cahaya lampu PJU sendiri saat malam!', 'ldr');
+        scene.add(ldrGroup);
+        explodeParts.push({ obj: ldrGroup, baseY: 0, explodeY: 2.0 });
+
+        // ---- [1] SOLAR PANEL 6V 1W AT VERY TOP OF POLE (ANGLED 20° TO SUN!) ----
+        const solarGroup = new THREE.Group();
+        // Bracket collar at top of mast
+        const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.55, 16), poleMat);
+        bracket.position.set(px, 9.75, pz);
+        solarGroup.add(bracket);
+
+        const pvTex = makeTex(768, 460, (ctx, w, h) => {
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#e2e8f0'; ctx.fillRect(10, 10, w - 20, h - 20);
+            const cols = 6, rows = 2, pad = 20, gap = 6;
+            const cw = (w - pad * 2 - gap * (cols - 1)) / cols;
+            const ch = (h - pad * 2 - gap * (rows - 1)) / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = pad + c * (cw + gap), y = pad + r * (ch + gap);
+                    ctx.fillStyle = '#0f2d6b';
+                    ctx.fillRect(x, y, cw, ch);
+                    ctx.fillStyle = 'rgba(226,232,240,0.65)';
+                    ctx.fillRect(x + cw * 0.28, y, 3, ch);
+                    ctx.fillRect(x + cw * 0.72, y, 3, ch);
+                }
+            }
+            ctx.fillStyle = 'rgba(15,23,42,0.85)';
+            ctx.fillRect(w - 175, h - 42, 155, 28);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 18px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('SOLAR 6V 1W', w - 98, h - 22);
+        });
+        const pvFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.4 });
+        const pvTopMat = new THREE.MeshStandardMaterial({ map: pvTex, roughness: 0.16, metalness: 0.3 });
+        const pvPanel = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 0.16, 2.7),
+            [pvFrameMat, pvFrameMat, pvTopMat, pvFrameMat, pvFrameMat, pvFrameMat]
+        );
+        pvPanel.position.set(px, 10.25, pz);
+        pvPanel.rotation.x = 0.32; // ~18 deg facing light/viewer
+        pvPanel.castShadow = true;
+        solarGroup.add(pvPanel);
+        tagClick(pvPanel, '[1] Panel Surya Mini 6V 1W (Puncak Tiang)',
+            'Menangkap sinar matahari / senter HP lalu mengisi Baterai 18650 lewat Dioda 1N5819 & TP4056 di dalam box kontrol!', 'solar');
+
+        scene.add(solarGroup);
+        explodeParts.push({ obj: solarGroup, baseY: 0, explodeY: 2.8 });
+    }
+
+    // =========================================================================
+    // 9. MINI PASSING CAR (FOR 2-SECOND HEADLIGHT ANTI-FLICKER DEMO!) & TREES
+    // =========================================================================
+    function buildMiniCar() {
+        carGroup = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.25 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.75, 1.35), bodyMat);
+        body.position.y = 0.52;
+        body.castShadow = true;
+        carGroup.add(body);
+        const cabin = new THREE.Mesh(
+            new THREE.BoxGeometry(1.45, 0.58, 1.18),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.4 })
+        );
+        cabin.position.set(-0.15, 1.12, 0);
+        carGroup.add(cabin);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+        [[-0.85, -0.68], [-0.85, 0.68], [0.85, -0.68], [0.85, 0.68]].forEach(([wx, wz]) => {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.20, 14), wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(wx, 0.28, wz);
+            carGroup.add(w);
+        });
+        // Bright white headlights + translucent headlight cone pointing +X
+        const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+        [-0.42, 0.42].forEach(hz => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 0.26), hlMat);
+            hl.position.set(1.42, 0.55, hz);
+            carGroup.add(hl);
+        });
+        carBeamMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(1.6, 5.2, 18, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+        );
+        carBeamMesh.rotation.z = Math.PI / 2;
+        carBeamMesh.position.set(4.0, 0.62, 0);
+        carGroup.add(carBeamMesh);
+
+        carGroup.position.set(-11.5, 0.74, 3.0);
+        carGroup.visible = false;
+        scene.add(carGroup);
+    }
+
+    function buildSceneryProps() {
+        // Two decorative mini diorama trees on the grass corners for real architectural scale!
+        function addMiniTree(tx, tz, scale = 1.0) {
+            const tg = new THREE.Group();
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14 * scale, 0.20 * scale, 1.6 * scale, 10),
+                new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+            );
+            trunk.position.y = 0.8 * scale;
+            trunk.castShadow = true;
+            tg.add(trunk);
+            const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+            const f1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 * scale, 1), foliageMat);
+            f1.position.y = 2.0 * scale; f1.castShadow = true;
+            const f2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.70 * scale, 1), foliageMat);
+            f2.position.set(0.35 * scale, 2.55 * scale, -0.2 * scale);
+            tg.add(f1, f2);
+            tg.position.set(tx, 0.73, tz);
+            scene.add(tg);
+        }
+        addMiniTree(-7.2, -4.4, 1.15);
+        addMiniTree(7.1, -4.2, 1.0);
+        addMiniTree(6.8, -1.6, 0.78);
+    }
+
+    // =========================================================================
+    // 10. NUMBERED 3D CALLOUT PINS + LEADER LINES + ACTIVE HIGHLIGHT HALO
+    // =========================================================================
+    function makeCalloutSprite(num, title, colorHex, compactOnly) {
+        const w = compactOnly ? 110 : 540;
+        const h = compactOnly ? 110 : 108;
+        const tex = makeTex(w, h, (ctx, cw, ch) => {
+            ctx.clearRect(0, 0, cw, ch);
+            if (compactOnly) {
+                ctx.beginPath(); ctx.arc(cw / 2, ch / 2, 42, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(7, 13, 26, 0.92)'; ctx.fill();
+                ctx.lineWidth = 7; ctx.strokeStyle = colorHex; ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 44px Inter, sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(String(num), cw / 2, ch / 2 + 2);
+            } else {
+                ctx.fillStyle = 'rgba(7, 13, 26, 0.90)';
+                roundRect(ctx, 10, 12, cw - 20, ch - 24, 42);
+                ctx.fill();
+                ctx.lineWidth = 4; ctx.strokeStyle = colorHex; ctx.stroke();
+                // Left numbered badge circle
+                ctx.beginPath(); ctx.arc(54, ch / 2, 30, 0, Math.PI * 2);
+                ctx.fillStyle = colorHex; ctx.fill();
+                ctx.fillStyle = '#070b14';
+                ctx.font = '800 32px Inter, sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(String(num), 54, ch / 2 + 1);
+                // Title text
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 28px Inter, sans-serif';
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                const shortName = title.length > 26 ? title.slice(0, 25) + '…' : title;
+                ctx.fillText(shortName, 98, ch / 2 + 1);
+            }
+        });
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        const sx = compactOnly ? 0.95 : 4.2;
+        spr.scale.set(sx, sx * (h / w), 1);
+        spr.renderOrder = 25;
+        return spr;
+    }
+
+    function buildCalloutsAndHalo() {
+        COMPONENTS.forEach(c => {
+            const fullSpr = makeCalloutSprite(c.num, c.short || c.name, c.color, false);
+            const numSpr  = makeCalloutSprite(c.num, c.short || c.name, c.color, true);
+            fullSpr.position.set(...c.markerPos);
+            numSpr.position.set(...c.markerPos);
+            scene.add(fullSpr, numSpr);
+
+            // Crisp leader line connecting floating callout to physical component!
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(...c.anchorPos),
+                new THREE.Vector3(...c.markerPos)
+            ]);
+            const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: c.color, transparent: true, opacity: 0.75 }));
+            scene.add(line);
+
+            calloutItems.push({ id: c.id, fullSpr, numSpr, line });
+        });
+
+        // Pulsing Selection Halo Ring
+        highlightHalo = new THREE.Mesh(
+            new THREE.RingGeometry(0.55, 0.85, 32),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        highlightHalo.rotation.x = -Math.PI / 2;
+        highlightHalo.visible = false;
+        scene.add(highlightHalo);
+    }
+
+    // =========================================================================
+    // 11. UI CONTROLS, COMPONENT FOCUS, DAY/NIGHT & EXPLODE LOGIC
+    // =========================================================================
+    function renderComponentList() {
+        const wrap = document.getElementById('component-list');
+        wrap.innerHTML = '';
+        COMPONENTS.forEach(c => {
+            const active = state.selectedId === c.id;
+            const card = document.createElement('button');
+            card.className = active
+                ? 'w-full text-left p-2.5 rounded-xl bg-sky-500/20 border border-sky-400 transition space-y-1 shadow-lg'
+                : 'w-full text-left p-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800/80 border border-slate-800 transition space-y-1';
+            card.onclick = () => selectComponent(c.id);
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 text-slate-950" style="background:${c.color}">${c.num}</span>
+                        <span class="text-xs font-extrabold text-white">${c.name}</span>
+                    </div>
+                    <span class="text-[10px] text-sky-300 font-semibold shrink-0">Fokus →</span>
+                </div>
+                <div class="mono text-[10px] font-bold" style="color:${c.color}">📍 ${c.zone}</div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">${c.desc}</p>
+            `;
+            wrap.appendChild(card);
+        });
+    }
+
+    function selectComponent(id) {
+        const c = COMPONENTS.find(x => x.id === id);
+        if (!c) return;
+        state.selectedId = id;
+        // Auto-open box lid if user selects an internal module!
+        if (c.needsBoxOpen && state.lidMode === 'closed') {
+            state.lidMode = 'open';
+            applyLidAndExplodeTargets();
+        }
+        camAnim = {
+            startPos: camera.position.clone(),
+            endPos: new THREE.Vector3(...c.camPos),
+            startTarget: controls.target.clone(),
+            endTarget: new THREE.Vector3(...c.camTarget),
+            t: 0
+        };
+        highlightHalo.position.set(c.anchorPos[0], c.anchorPos[1] + 0.05, c.anchorPos[2]);
+        highlightHalo.material.color.set(c.color);
+        highlightHalo.visible = true;
+        renderComponentList();
+    }
+
+    function setCameraView(name) {
+        const p = cameraPresets[name];
+        if (!p) return;
+        if (name === 'box_inside' && state.lidMode === 'closed') {
+            state.lidMode = 'open';
+            applyLidAndExplodeTargets();
+        }
+        camAnim = {
+            startPos: camera.position.clone(),
+            endPos: p.pos.clone(),
+            startTarget: controls.target.clone(),
+            endTarget: p.target.clone(),
+            t: 0
+        };
+        document.querySelectorAll('.cam-btn').forEach(b => {
+            const active = b.dataset.cam === name;
+            b.className = active
+                ? 'cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-sky-600 text-white border border-sky-400/60 transition'
+                : 'cam-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 border border-slate-700/80 transition';
+        });
+    }
+
+    function switchTab(tab) {
+        state.activeTab = tab;
+        ['map', 'demo', 'diy'].forEach(t => {
+            const active = t === tab;
+            document.getElementById(`panel-${t}`).classList.toggle('hidden', !active);
+            document.getElementById(`tab-${t}`).className = active
+                ? 'py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold bg-sky-500 text-slate-950 transition shadow'
+                : 'py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition';
+        });
+    }
+
+    function cycleLidMode() {
+        const order = ['transparent', 'open', 'closed'];
+        state.lidMode = order[(order.indexOf(state.lidMode) + 1) % order.length];
+        applyLidAndExplodeTargets();
+    }
+
+    function toggleExploded() {
+        state.exploded = !state.exploded;
+        const btn = document.getElementById('btn-explode');
+        btn.textContent = state.exploded ? '🧩 Bongkar (Explode): ON' : '🧩 Bongkar (Explode): OFF';
+        btn.className = state.exploded
+            ? 'px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-purple-600 text-white border border-purple-400 transition'
+            : 'px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-purple-600/40 text-slate-300 border border-slate-700 transition';
+        if (state.exploded) state.lidMode = 'open';
+        applyLidAndExplodeTargets();
+    }
+
+    function applyLidAndExplodeTargets() {
+        const lbl = { transparent: '📦 Tutup Box: Transparan', open: '📦 Tutup Box: Terbuka', closed: '📦 Tutup Box: Tertutup' };
+        document.getElementById('btn-box-lid').textContent = lbl[state.lidMode];
+        if (boxLidMat) {
+            boxLidMat.opacity = state.lidMode === 'closed' ? 0.92 : (state.lidMode === 'transparent' ? 0.22 : 0.35);
+            boxLidMat.color.setHex(state.lidMode === 'closed' ? 0x1e293b : 0x94a3b8);
+        }
+    }
+
+    function cycleCalloutMode() {
+        const order = ['full', 'num', 'off'];
+        state.calloutMode = order[(order.indexOf(state.calloutMode) + 1) % order.length];
+        const map = { full: '🏷️ Penunjuk: Nama + No', num: '🏷️ Penunjuk: Angka Saja', off: '🏷️ Penunjuk: OFF' };
+        document.getElementById('btn-callouts').textContent = map[state.calloutMode];
+        applyCalloutVisibility();
+    }
+
+    function applyCalloutVisibility() {
+        calloutItems.forEach(item => {
+            item.fullSpr.visible = state.calloutMode === 'full';
+            item.numSpr.visible  = state.calloutMode === 'num';
+            item.line.visible    = state.calloutMode !== 'off';
+        });
+    }
+
+    function toggleDayNight() {
+        if (state.isNight) setSceneMood('day');
+        else setSceneMood('night_full');
+    }
+
+    function setSceneMood(mood) {
+        if (mood === 'day') {
+            state.isNight = false;
+            state.lampMode = 'OFF';
+            state.pwmPct = 0;
+        } else if (mood === 'night_full') {
+            state.isNight = true;
+            state.lampMode = 'ON';
+            state.pwmPct = 100;
+        } else if (mood === 'night_eco') {
+            state.isNight = true;
+            state.lampMode = 'ECO';
+            state.pwmPct = 45;
+        } else if (mood === 'night_off') {
+            state.isNight = true;
+            state.lampMode = 'OFF';
+            state.pwmPct = 0;
+        }
+        document.getElementById('demo-pwm-slider').value = state.pwmPct;
+        applyDayNightAndLamp();
+    }
+
+    function onDemoPwmSlider(val) {
+        state.pwmPct = Number(val);
+        state.lampMode = state.pwmPct === 0 ? 'OFF' : (state.pwmPct <= 50 ? 'ECO' : 'ON');
+        applyDayNightAndLamp();
+    }
+
+    function pressMaketButton() {
+        btnAnim = 1.0;
+        if (state.pwmPct === 0) setSceneMood('night_full');
+        else if (state.pwmPct > 55) setSceneMood('night_eco');
+        else setSceneMood('night_off');
+        document.getElementById('demo-feedback').innerHTML =
+            `🔘 <strong>Tombol Fisik G13 Ditekan!</strong> Mode berganti ke <strong>${state.lampMode} (${state.pwmPct}%)</strong> — tetap jalan meski internet mati!`;
+    }
+
+    function triggerCarPass() {
+        if (!state.isNight) setSceneMood('night_full');
+        else if (state.pwmPct === 0) setSceneMood('night_full');
+        state.carActive = true;
+        state.carX = -11.5;
+        carGroup.visible = true;
+        document.getElementById('demo-feedback').innerHTML =
+            '🚗 <strong>Tes Anti-Kedip (2 Detik):</strong> Mobil melintas dengan lampu sorot menyala! Karena durasi &lt; 5 detik, lampu PJU <strong>TETAP NYALA STABIL</strong> (tidak berkedip mati).';
+    }
+
+    function applyDayNightAndLamp() {
+        const night = state.isNight;
+        // Sky & Ambient Light
+        const skyHex = night ? 0x081022 : 0x3874b8;
+        scene.background.setHex(skyHex);
+        scene.fog.color.setHex(skyHex);
+        ambientLight.intensity = night ? 0.52 : 0.85;
+        hemiLight.intensity    = night ? 0.40 : 0.75;
+        sunDirLight.intensity  = night ? 0.25 : 1.55;
+        moonLight.intensity    = night ? 0.45 : 0.05;
+        sunMesh.visible = !night;
+        moonMesh.visible = night;
+        starField.visible = night;
+
+        // Lamp PWM Illumination (smoothly dims at ECO 45%!)
+        const f = state.pwmPct / 100;
+        const lit = f > 0.02;
+        lampLedMat.emissiveIntensity = lit ? (0.5 + f * 3.5) : 0.04;
+        lampConeMesh.material.opacity = lit ? (0.04 + f * 0.20) : 0.0;
+        roadGlowMesh.material.opacity = lit ? (0.14 + f * 0.72) : 0.0;
+        streetSpot.intensity = lit ? (0.6 + f * 4.2) : 0.0;
+        streetPoint.intensity = lit ? (0.3 + f * 1.3) : 0.0;
+
+        // Internal Box LEDs!
+        if (tpChrgLedMat) {
+            tpChrgLedMat.emissiveIntensity = !night ? 3.2 : 0.05;
+            tpChrgLedMat.color.setHex(!night ? 0xff4444 : 0x450a0a);
+        }
+        if (relayLedMat) relayLedMat.emissiveIntensity = lit ? 2.5 : 0.0;
+        if (mosfetLedMat) mosfetLedMat.emissiveIntensity = lit ? (0.4 + f * 2.4) : 0.0;
+
+        // Update Buttons & HUD
+        const dnBtn = document.getElementById('btn-daynight');
+        dnBtn.textContent = night ? '🌙 Mode: Malam' : '☀️ Mode: Siang';
+        dnBtn.className = night
+            ? 'px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-indigo-600/35 hover:bg-indigo-500/50 text-indigo-100 border border-indigo-400/50 transition'
+            : 'px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-lg bg-amber-500 text-slate-950 border border-amber-300 transition';
+
+        document.getElementById('env-dot').className = night
+            ? 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse shrink-0'
+            : 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+
+        document.getElementById('hud-env').textContent = night ? '🌙 MALAM' : '☀️ SIANG (PANEL AKTIF)';
+        document.getElementById('hud-env').className = night ? 'mono font-bold text-indigo-300' : 'mono font-bold text-amber-300';
+
+        document.getElementById('hud-lamp').textContent = lit
+            ? `💡 LAMPU: NYALA ${state.pwmPct}%${state.pwmPct <= 50 ? ' (ECO)' : ''}`
+            : '💡 LAMPU: OFF';
+        document.getElementById('hud-lamp').className = lit
+            ? (state.pwmPct <= 50 ? 'mono font-bold text-emerald-300' : 'mono font-bold text-amber-300')
+            : 'mono font-bold text-slate-400';
+
+        document.getElementById('hud-chg').textContent = !night ? '🔴 TP4056: MENGECAS 18650' : '🔋 TP4056: STANDBY';
+        document.getElementById('hud-chg').className = !night ? 'mono font-bold text-red-400' : 'mono font-bold text-slate-400';
+
+        document.getElementById('demo-time-label').textContent = night ? 'Malam (21:00)' : 'Siang Terang (12:00)';
+        document.getElementById('demo-pwm-val').textContent = `${state.pwmPct}% ${state.pwmPct === 0 ? '(Mati)' : (state.pwmPct <= 50 ? '(Eco-Dimming)' : '(Terang Penuh)')}`;
+    }
+
+    // =========================================================================
+    // 12. RAYCASTING & ANIMATION LOOP
+    // =========================================================================
+    function onPointerMove(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        const tip = document.getElementById('tooltip-3d');
+        const hit = hits.find(h => h.object.visible);
+        if (hit) {
+            const u = hit.object.userData;
+            document.getElementById('tooltip-title').textContent = u.tooltipTitle;
+            document.getElementById('tooltip-desc').textContent = u.tooltipDesc;
+            tip.classList.remove('hidden');
+            tip.style.left = Math.min(rect.width - 285, Math.max(10, e.clientX - rect.left + 14)) + 'px';
+            tip.style.top  = Math.min(rect.height - 110, Math.max(10, e.clientY - rect.top + 14)) + 'px';
+            renderer.domElement.style.cursor = 'pointer';
+        } else {
+            tip.classList.add('hidden');
+            renderer.domElement.style.cursor = 'grab';
+        }
+    }
+
+    function onPointerDown(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        const hit = hits.find(h => h.object.visible);
+        if (hit) {
+            const u = hit.object.userData;
+            if (u.onClick) u.onClick();
+            else if (u.compId) selectComponent(u.compId);
+        }
+    }
+
+    function onWindowResize() {
+        const c = document.getElementById('canvas-container');
+        if (!c || !renderer) return;
+        camera.aspect = c.clientWidth / c.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(c.clientWidth, c.clientHeight);
+    }
+
+    let lastT = performance.now();
+    function animate() {
+        requestAnimationFrame(animate);
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+
+        if (camAnim) {
+            camAnim.t = Math.min(1, camAnim.t + dt * 2.3);
+            const ease = 1 - Math.pow(1 - camAnim.t, 3);
+            camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+            controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+            if (camAnim.t >= 1) camAnim = null;
+        }
+        controls.update();
+
+        // Smooth Lid Open / Exploded View animation
+        explodeParts.forEach((p, idx) => {
+            let targetY = p.baseY;
+            if (state.exploded) targetY = p.explodeY;
+            else if (idx === 0 && state.lidMode === 'open') targetY = 3.2; // boxLidGroup lifts cleanly when open!
+            p.obj.position.y += (targetY - p.obj.position.y) * Math.min(1, dt * 7);
+        });
+
+        // External button press bounce
+        if (extBtnCap && btnAnim > 0) {
+            btnAnim = Math.max(0, btnAnim - dt * 5);
+            extBtnCap.position.z = (-3.0 + 2.3) + 0.24 - Math.sin(btnAnim * Math.PI) * 0.12;
+        }
+
+        // Passing car animation (2-second anti-flicker demo!)
+        if (state.carActive) {
+            state.carX += dt * 11.0;
+            carGroup.position.x = state.carX;
+            if (state.carX > 12.5) {
+                state.carActive = false;
+                carGroup.visible = false;
+            }
+        }
+
+        // Pulse selection halo
+        if (highlightHalo && highlightHalo.visible) {
+            const s = 1 + Math.sin(now * 0.006) * 0.2;
+            highlightHalo.scale.set(s, s, 1);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', initThree);
+    </script>
+</body>
+</html>

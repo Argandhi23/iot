@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan 3D Rakit IoT PJU Otomatis + Sensor LDR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        input[type="range"] {
+            accent-color: #f59e0b;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / TOP: 3D CANVAS VIEWPORT -->
+    <div class="relative flex-1 h-[50vh] lg:h-full bg-slate-950 overflow-hidden" id="canvas-container">
+        
+        <!-- Top Floating Header & Camera Presets -->
+        <div class="absolute top-3 left-3 right-3 z-10 flex flex-col gap-2 pointer-events-none">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 px-3.5 py-2 rounded-xl shadow-lg pointer-events-auto flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <div>
+                        <h1 class="text-xs sm:text-sm font-bold text-white leading-tight">Simulator 3D Rakit PJU Otomatis + Sensor LDR</h1>
+                        <p class="text-[11px] text-slate-400">ESP32 38-Pin (Sisa Kolom a) • Breadboard 830 • Relay 2CH • Sensor LDR</p>
+                    </div>
+                </div>
+
+                <!-- Hardware Option Toggles -->
+                <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-xl shadow-lg pointer-events-auto flex flex-wrap items-center gap-1.5">
+                    <button id="btn-toggle-ldr-type" onclick="toggleLdrHardwareType()" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 transition flex items-center gap-1">
+                        <span>☀️</span> <span id="ldr-type-label">Tipe: Modul LDR (VCC, GND, AO)</span>
+                    </button>
+                    <button id="btn-toggle-wire-mode" onclick="toggleWireConnectionMode()" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/40 transition flex items-center gap-1">
+                        <span>🔌</span> <span id="wire-mode-label">Kabel: Tancap Lubang Kolom a (M-M)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Camera View Presets -->
+            <div class="flex flex-wrap gap-1 pointer-events-auto">
+                <button onclick="setCameraView('overview')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700/80 transition">
+                    🔍 Lihat Semua
+                </button>
+                <button onclick="setCameraView('top')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700/80 transition">
+                    📐 Tampilan Atas (Presisi Lubang)
+                </button>
+                <button onclick="setCameraView('esp32')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700/80 transition">
+                    🎯 Pin Kiri ESP32 (Kolom a)
+                </button>
+                <button onclick="setCameraView('relay')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700/80 transition">
+                    ⚡ Modul Relay 2CH
+                </button>
+                <button onclick="setCameraView('ldr')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/40 transition">
+                    ☀️ Fokus Sensor LDR
+                </button>
+                <button onclick="setCameraView('components')" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900/90 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700/80 transition">
+                    💡 Fokus LED & Tombol
+                </button>
+            </div>
+        </div>
+
+        <!-- 3D Hover Tooltip -->
+        <div id="tooltip-3d" class="hidden absolute z-20 pointer-events-none bg-slate-900/95 border border-sky-400/80 text-white px-3 py-2 rounded-xl shadow-2xl text-xs max-w-xs">
+            <div id="tooltip-title" class="font-bold text-sky-400 mb-0.5"></div>
+            <div id="tooltip-desc" class="text-slate-200 text-[11px] leading-relaxed"></div>
+        </div>
+
+        <!-- Bottom Floating Wire Color Legend -->
+        <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-900/90 backdrop-blur-md border border-slate-800 px-3 py-2 rounded-xl text-[11px] text-slate-300 pointer-events-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                <span class="font-bold text-slate-400">Kode Warna Kabel:</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> Merah: 5V (VIN/COM1)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Pink/Ungu Tua: 3.3V (VCC LDR)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Biru: GND (−)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span> Kuning: G26 (IN1 Relay)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> Oranye: NO1 ke Resistor</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Hijau: G27 (Tombol)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span> Ungu: G34 (AO Sensor LDR)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT / BOTTOM: STEP-BY-STEP GUIDE & LIVE SIMULATOR PANEL -->
+    <div class="w-full lg:w-[490px] xl:w-[530px] h-[50vh] lg:h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col z-20">
+        
+        <!-- Step Progress Header -->
+        <div class="p-3.5 border-b border-slate-800 bg-slate-900/95">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400" id="step-badge">PANDUAN RAKIT • LANGKAH 1 DARI 9</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openPinoutModal()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg font-semibold transition">
+                        📋 Tabel Pin ESP32
+                    </button>
+                    <button onclick="openWokwiModal()" class="text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold transition">
+                        ⚡ Info Alat Asli
+                    </button>
+                </div>
+            </div>
+
+            <!-- 9 Step Pills -->
+            <div class="grid grid-cols-9 gap-1" id="step-indicators"></div>
+        </div>
+
+        <!-- Scrollable Step Instructions -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-3" id="step-content-container"></div>
+
+        <!-- LIVE INTERACTIVE SIMULATION PANEL (Always accessible on Step 7, 8, 9 or toggleable) -->
+        <div id="sim-panel" class="border-t border-slate-800 bg-slate-950 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    Simulasi Langsung: Tombol, Cahaya LDR & Serial Monitor
+                </span>
+                <div class="flex items-center gap-1.5">
+                    <span id="sim-mode-badge" class="mono text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">MODE: AUTO</span>
+                    <span id="sim-lamp-badge" class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">LAMPU: ON</span>
+                </div>
+            </div>
+
+            <!-- Interactive Light Intensity Slider & Quick Presets -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-slate-300 flex items-center gap-1">
+                        <span id="light-icon">🌙</span> Intensitas Cahaya ke Sensor LDR:
+                    </span>
+                    <span id="light-status-text" class="mono font-bold text-purple-300">12% (GELAP / MALAM) • ADC: 3604</span>
+                </div>
+
+                <input type="range" id="ldr-slider" min="0" max="100" value="12" oninput="onLightSliderChange(this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+
+                <!-- Auto Delay Progress Bar (5 Seconds confirmation) -->
+                <div id="auto-timer-box" class="hidden space-y-1">
+                    <div class="flex justify-between text-[10px] text-amber-300 mono">
+                        <span id="auto-timer-label">Menunggu konfirmasi sensor (5 detik)...</span>
+                        <span id="auto-timer-sec">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="auto-timer-bar" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                    <button onclick="setLightPreset(8)" class="bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/60 rounded-lg py-1.5 px-2 text-[11px] font-semibold transition flex items-center justify-center gap-1">
+                        🌙 Tutup LDR (Gelap)
+                    </button>
+                    <button onclick="setLightPreset(88)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 rounded-lg py-1.5 px-2 text-[11px] font-semibold transition flex items-center justify-center gap-1">
+                        ☀️ Senter LDR (Terang)
+                    </button>
+                    <button onclick="pressPhysicalButton()" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-lg py-1.5 px-2 text-[11px] font-bold shadow transition flex items-center justify-center gap-1">
+                        🔘 Tekan Tombol G27
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Serial Monitor (115200 baud) -->
+            <div class="bg-black border border-slate-800 rounded-xl p-2.5 mono text-[10px] h-28 overflow-y-auto space-y-0.5 leading-relaxed" id="serial-monitor">
+                <div class="text-emerald-400 font-bold">=== PJU Otomatis - Kelompok 2 TI 2024J ===</div>
+                <div class="text-slate-400">[SYSTEM] Serial Monitor 115200 baud aktif. Pin LDR: G34 | Relay: G26 | Button: G27</div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation Footer -->
+        <div class="p-3 border-t border-slate-800 bg-slate-900 flex items-center justify-between gap-2">
+            <button id="btn-prev" onclick="changeStep(-1)" class="px-3.5 py-2 rounded-xl font-semibold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1">
+                <span>←</span> Sebelumnya
+            </button>
+
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+                <input type="checkbox" id="toggle-all-wires" onchange="toggleShowAllWires(this.checked)" class="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0">
+                <span>Tampilkan Semua Kabel</span>
+            </label>
+
+            <button id="btn-next" onclick="changeStep(1)" class="px-4 py-2 rounded-xl font-bold text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/20 transition flex items-center gap-1">
+                <span>Langkah Berikutnya</span> <span>→</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 1: TABEL LENGKAP 19 PIN KIRI ESP32 38-PIN -->
+    <div id="pinout-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <h3 class="font-bold text-sm sm:text-base text-sky-400">📋 Peta Presisi 19 Pin Kiri ESP32 38-Pin di Breadboard</h3>
+                <button onclick="closePinoutModal()" class="text-slate-400 hover:text-white text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Saat ESP32 38-Pin ditancapkan di <strong>Baris 1 sampai Baris 19</strong> (Kaki kiri di <strong>Kolom b</strong>, kaki kanan di <strong>Kolom j</strong>), maka <strong>Kolom a</strong> di sebelah kiri menjadi tempat kita menancapkan kabel:
+            </p>
+            <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                <table class="w-full text-left text-[11px] mono">
+                    <thead class="bg-slate-800 text-slate-300">
+                        <tr>
+                            <th class="py-1.5 px-2.5">Lubang Breadboard</th>
+                            <th class="py-1.5 px-2.5">Nama Pin ESP32</th>
+                            <th class="py-1.5 px-2.5">Fungsi di Alat Kita</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                        <tr class="bg-pink-500/15 text-pink-200 font-bold"><td class="py-1 px-2.5">Baris 1 • Kolom a (a1)</td><td>3V3 (3.3 Volt)</td><td>⚡ Ke VCC Sensor Cahaya LDR</td></tr>
+                        <tr><td class="py-0.5 px-2.5 text-slate-500">Baris 2–4 (a2–a4)</td><td class="text-slate-500">EN, VP, VN</td><td class="text-slate-500">Kosong</td></tr>
+                        <tr class="bg-purple-500/15 text-purple-200 font-bold"><td class="py-1 px-2.5">Baris 5 • Kolom a (a5)</td><td>G34 (ADC1_6)</td><td>☀️ Ke Pin AO / Output Sensor LDR</td></tr>
+                        <tr><td class="py-0.5 px-2.5 text-slate-500">Baris 6–9 (a6–a9)</td><td class="text-slate-500">G35, G32, G33, G25</td><td class="text-slate-500">Kosong</td></tr>
+                        <tr class="bg-yellow-500/15 text-yellow-200 font-bold"><td class="py-1 px-2.5">Baris 10 • Kolom a (a10)</td><td>G26 (IO26)</td><td>🔌 Ke Terminal IN1 Modul Relay</td></tr>
+                        <tr class="bg-emerald-500/15 text-emerald-200 font-bold"><td class="py-1 px-2.5">Baris 11 • Kolom a (a11)</td><td>G27 (IO27)</td><td>🔘 Ke Kaki Kiri Tombol Mode</td></tr>
+                        <tr><td class="py-0.5 px-2.5 text-slate-500">Baris 12–13 (a12–a13)</td><td class="text-slate-500">G14, G12</td><td class="text-slate-500">Kosong</td></tr>
+                        <tr class="bg-blue-500/15 text-blue-200 font-bold"><td class="py-1 px-2.5">Baris 14 • Kolom a (a14)</td><td>GND (Ground)</td><td>➖ Ke Jalur Biru (−) Breadboard</td></tr>
+                        <tr><td class="py-0.5 px-2.5 text-slate-500">Baris 15–18 (a15–a18)</td><td class="text-slate-500">G13, D2, D3, CMD</td><td class="text-slate-500">Kosong</td></tr>
+                        <tr class="bg-red-500/15 text-red-200 font-bold"><td class="py-1 px-2.5">Baris 19 • Kolom a (a19)</td><td>5V / VIN</td><td>➕ Ke Jalur Merah (+) Breadboard</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button onclick="closePinoutModal()" class="w-full py-2 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs rounded-xl transition">
+                Tutup Tabel Pin
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 2: PENJELASAN KOMPONEN FISIK VS WOKWI -->
+    <div id="wokwi-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <h3 class="font-bold text-base text-amber-400">⚡ Tips Komponen Fisikmu vs Wokwi</h3>
+                <button onclick="closeWokwiModal()" class="text-slate-400 hover:text-white text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800">✕</button>
+            </div>
+            <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <p class="font-bold text-white mb-1">1. Kenapa Sensor LDR Wajib ke 3V3 (Bukan VIN/5V)?</p>
+                    <p>Pin input analog ESP32 (<code class="text-purple-300 font-bold">G34</code>) maksimal hanya boleh menerima tegangan <strong>3,3 Volt</strong>. Jika VCC sensor LDR dihubungkan ke 5V (VIN), tegangan yang masuk ke G34 bisa mencapai 5V dan merusak chip ESP32. Karena itu <strong>VCC Sensor LDR wajib ke pin 3V3 (Lubang a1)</strong>!</p>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <p class="font-bold text-white mb-1">2. Punya Modul LDR Biru (3/4 Pin) atau LDR 2 Kaki Biasa?</p>
+                    <p>Gunakan tombol <strong>"☀️ Tipe: Modul LDR"</strong> di pojok kanan atas layar 3D untuk mengganti gambar rangkaian antara <strong>Modul Sensor LDR PCB Biru (VCC, GND, DO, AO)</strong> atau <strong>LDR Komponen 2 Kaki + Resistor 10kΩ</strong>.</p>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <p class="font-bold text-white mb-1">3. Cara Memakai Kabel M-M, M-F, dan Serabut 5mm</p>
+                    <p>Karena di breadboard masih ada sisa 1 baris lubang di <strong>Kolom a</strong>, kamu bisa memakai kabel <strong>Male-to-Male (M-M)</strong> untuk menancapkan ke lubang Kolom a. Sedangkan untuk kepala pin Sensor LDR (VCC, GND, AO) yang berbentuk jarum, gunakan kabel <strong>Male-to-Female (M-F)</strong>!</p>
+                </div>
+            </div>
+            <button onclick="closeWokwiModal()" class="w-full py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs rounded-xl transition">
+                Mengerti, Kembali ke Simulator 3D
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // STEP-BY-STEP DATA (9 LANGKAH LENGKAP TERMASUK SENSOR LDR)
+        // ============================================================================
+        const stepsData = [
+            {
+                step: 1,
+                title: "Cabut USB & Tancapkan ESP32 38-Pin (Sisa 1 Baris di Kolom a)",
+                camera: "esp32",
+                summary: "Cabut kabel USB terlebih dahulu. Tancapkan ESP32 38-Pin di Baris 1–19 sehingga Kolom a di sebelah kiri menyisakan 1 deret lubang kosong.",
+                details: `
+                    <div class="bg-red-500/15 border border-red-500/40 rounded-xl p-2.5 text-xs text-red-200 mb-2.5">
+                        <strong>⚠️ ATURAN EMAS:</strong> Pastikan kabel USB <strong>DICABUT</strong> setiap kali merakit kabel agar tidak ada korsleting!
+                    </div>
+                    <div class="bg-sky-500/10 border border-sky-500/30 rounded-xl p-3 text-xs space-y-2">
+                        <div class="font-bold text-sky-300">💡 Cara Mengatasi ESP32 yang Lebar (Cuma Sisa 1 Baris):</div>
+                        <p class="text-slate-300 leading-relaxed">
+                            Tancapkan kaki kiri ESP32 di <strong>Kolom b (Baris 1–19)</strong> dan kaki kanan ESP32 di <strong>Kolom j (Baris 1–19)</strong>. Dengan posisi ini, <strong>Kolom a</strong> di sisi paling kiri tetap terbuka sebanyak 1 baris penuh!
+                        </p>
+                        <p class="text-emerald-300 font-semibold">
+                            Semua 6 pin yang kita pakai ada di sisi kiri ESP32 (Kolom a):
+                        </p>
+                        <ul class="space-y-1 mono text-[11px] bg-slate-950/80 p-2.5 rounded-lg border border-slate-800">
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a1 (Baris 1):</span> <span class="text-pink-400 font-bold">Pin 3V3 (Daya Sensor LDR)</span></li>
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a5 (Baris 5):</span> <span class="text-purple-400 font-bold">Pin G34 (Input AO Sensor LDR)</span></li>
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a10 (Baris 10):</span> <span class="text-yellow-400 font-bold">Pin G26 (Ke IN1 Relay)</span></li>
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a11 (Baris 11):</span> <span class="text-emerald-400 font-bold">Pin G27 (Ke Tombol Mode)</span></li>
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a14 (Baris 14):</span> <span class="text-blue-400 font-bold">Pin GND (Ke Jalur Biru −)</span></li>
+                            <li class="flex justify-between"><span class="text-slate-400">Lubang a19 (Baris 19):</span> <span class="text-red-400 font-bold">Pin 5V / VIN (Ke Jalur Merah +)</span></li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: 2,
+                title: "Buat Jalur Daya (+ 5V dan − GND) di Breadboard",
+                camera: "esp32",
+                summary: "Hubungkan pin GND (Lubang a14) ke Jalur Biru (−) dan pin 5V/VIN (Lubang a19) ke Jalur Merah (+) di pinggir kiri breadboard.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-slate-800 border-l-4 border-blue-500 rounded-r-xl p-3 space-y-1">
+                            <div class="font-bold text-blue-400">1. Kabel GND (Biru / Hitam)</div>
+                            <p class="text-slate-200">Tancapkan ujung 1 di <strong>Lubang a14 (Pin GND ESP32)</strong> ➔ ujung 2 ke salah satu lubang di <strong>Jalur − (Garis Biru)</strong> pinggir kiri breadboard.</p>
+                        </div>
+                        <div class="bg-slate-800 border-l-4 border-red-500 rounded-r-xl p-3 space-y-1">
+                            <div class="font-bold text-red-400">2. Kabel Daya 5V / VIN (Merah)</div>
+                            <p class="text-slate-200">Tancapkan ujung 1 di <strong>Lubang a19 (Pin 5V/VIN ESP32)</strong> ➔ ujung 2 ke salah satu lubang di <strong>Jalur + (Garis Merah)</strong> pinggir kiri breadboard.</p>
+                        </div>
+                        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200">
+                            💡 <strong>Tips:</strong> Sekarang seluruh lubang di Garis Merah (+) membawa listrik <strong>5V</strong> dan seluruh lubang di Garis Biru (−) membawa <strong>GND</strong>.
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 3,
+                title: "Pasang Daya & Sinyal ke Modul Relay (DC+, DC−, IN1 & Jumper H)",
+                camera: "relay",
+                summary: "Sambungkan daya 5V, GND, dan sinyal kontrol dari Pin G26 (Lubang a10) ke blok input Modul Relay 2 Channel.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-amber-500/15 border border-amber-400/40 rounded-xl p-2.5 text-amber-200">
+                            <strong>⭐ Cek Jumper Kuning Relay:</strong> Pastikan jumper kuning untuk Channel 1 (<code class="font-bold">S1</code>) terpasang di posisi <strong>H (High Level Trigger)</strong>.
+                        </div>
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3 space-y-2">
+                            <div class="bg-slate-900 p-2 rounded-lg border-l-4 border-red-500">
+                                <span class="font-bold text-red-400">1. Kabel DC+ (Merah):</span>
+                                <p class="text-slate-300">Dari <strong>Jalur + (Garis Merah)</strong> breadboard ➔ masuk ke baut/pin <strong>DC+</strong> di relay, kencangkan obeng.</p>
+                            </div>
+                            <div class="bg-slate-900 p-2 rounded-lg border-l-4 border-blue-500">
+                                <span class="font-bold text-blue-400">2. Kabel DC− (Biru):</span>
+                                <p class="text-slate-300">Dari <strong>Jalur − (Garis Biru)</strong> breadboard ➔ masuk ke baut/pin <strong>DC−</strong> di relay.</p>
+                            </div>
+                            <div class="bg-slate-900 p-2 rounded-lg border-l-4 border-yellow-400">
+                                <span class="font-bold text-yellow-400">3. Kabel Sinyal IN1 (Kuning):</span>
+                                <p class="text-slate-300">Dari <strong>Lubang a10 (Pin G26 ESP32)</strong> ➔ masuk ke baut/pin <strong>IN1</strong> di relay. (IN2 biarkan kosong).</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 4,
+                title: "Sambungkan Baut Saklar Output Relay (COM1 & NO1)",
+                camera: "relay",
+                summary: "Hubungkan baut tengah COM1 ke jalur + (5V) dan baut NO1 ke breadboard Baris 24 Kolom a.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <p class="text-slate-300">
+                            Pada sisi output relay Channel 1 (K1), terdapat 3 baut: <code class="text-slate-400">NC1</code>, <code class="text-white font-bold">COM1</code>, dan <code class="text-white font-bold">NO1</code>. Kendurkan baut dengan obeng kecil, masukkan ujung besi kabel M-M (atau kabel serabut 5mm), lalu kencangkan kembali.
+                        </p>
+                        <div class="bg-slate-800 border-l-4 border-red-500 rounded-r-xl p-3">
+                            <div class="font-bold text-red-400">1. Baut COM1 (Tengah) ➔ Jalur + (Merah)</div>
+                            <p class="text-slate-300">Pasang kabel M-M dari <strong>Jalur + (Garis Merah)</strong> breadboard ke baut tengah <strong>COM1</strong>.</p>
+                        </div>
+                        <div class="bg-slate-800 border-l-4 border-orange-500 rounded-r-xl p-3">
+                            <div class="font-bold text-orange-400">2. Baut NO1 ➔ Breadboard Baris 24 Kolom a (a24)</div>
+                            <p class="text-slate-300">Pasang kabel M-M dari baut <strong>NO1</strong> menuju ke lubang <strong>Baris 24 Kolom a</strong> (di bawah ESP32 agar leluasa). Baut NC1 biarkan kosong.</p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 5,
+                title: "Pasang Resistor 220 Ω dan Lampu LED Kecil",
+                camera: "components",
+                summary: "Pasang resistor pengaman di Baris 24–28 dan lampu LED kecil di Baris 28–29.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 space-y-2">
+                            <div>
+                                <span class="font-bold text-amber-400">1. Resistor 220 Ω (Baris 24 ke Baris 28):</span>
+                                <p class="text-slate-300 mt-0.5">Tancapkan Kaki 1 resistor di <strong>Baris 24 Kolom b (b24)</strong> (sebaris dengan kabel oranye NO1 di a24). Rentangkan Kaki 2 resistor ke <strong>Baris 28 Kolom b (b28)</strong>.</p>
+                            </div>
+                            <div class="border-t border-slate-700 pt-2">
+                                <span class="font-bold text-red-400">2. Lampu LED Kecil (Perhatikan Panjang Kaki!):</span>
+                                <ul class="list-disc list-inside text-slate-200 mt-1 space-y-0.5">
+                                    <li><strong class="text-emerald-300">Kaki PANJANG (+ / Anoda):</strong> Tancapkan di <strong>Baris 28 Kolom c (c28)</strong> (sebaris dengan kaki resistor di b28).</li>
+                                    <li><strong class="text-sky-300">Kaki PENDEK (− / Katoda):</strong> Tancapkan di bawahnya, yaitu <strong>Baris 29 Kolom c (c29)</strong>.</li>
+                                </ul>
+                            </div>
+                            <div class="border-t border-slate-700 pt-2">
+                                <span class="font-bold text-blue-400">3. Kabel Negatif LED ke GND:</span>
+                                <p class="text-slate-300 mt-0.5">Pasang kabel M-M dari <strong>Baris 29 Kolom d (d29)</strong> menuju ke <strong>Jalur − (Garis Biru)</strong> di pinggir kiri breadboard.</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 6,
+                title: "Pasang Tombol Mode (Push Button) ke G27 & GND",
+                camera: "components",
+                summary: "Tancapkan tombol melintasi parit tengah breadboard di Baris 33–35, lalu sambungkan ke Pin G27 (a11) dan GND.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 space-y-2">
+                            <div>
+                                <span class="font-bold text-white">1. Tancapkan Tombol di Parit Tengah (Baris 33 & 35):</span>
+                                <p class="text-slate-300 mt-0.5">Pasang tombol melintasi celah tengah sehingga kaki kiri masuk di <strong>Kolom e (e33 & e35)</strong> dan kaki kanan masuk di <strong>Kolom f (f33 & f35)</strong>.</p>
+                            </div>
+                            <div class="border-t border-slate-700 pt-2">
+                                <span class="font-bold text-emerald-400">2. Kabel Hijau ke Pin G27 ESP32:</span>
+                                <p class="text-slate-300 mt-0.5">Pasang kabel dari baris kaki kiri tombol di <strong>Baris 33 Kolom a (a33)</strong> ➔ menuju ke <strong>Lubang a11 (Pin G27 ESP32)</strong>.</p>
+                            </div>
+                            <div class="border-t border-slate-700 pt-2">
+                                <span class="font-bold text-blue-400">3. Kabel Biru ke Jalur GND (−):</span>
+                                <p class="text-slate-300 mt-0.5">Pasang kabel dari baris kaki kanan bawah tombol di <strong>Baris 35 Kolom j (j35)</strong> ➔ menuju ke <strong>Jalur − (Garis Biru)</strong> breadboard.</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 7,
+                title: "Pasang Sensor Cahaya LDR (VCC ke 3V3, GND ke −, AO ke G34)",
+                camera: "ldr",
+                summary: "Pasang Sensor Cahaya LDR! Ingat aturan penting: VCC wajib ke 3V3 (Lubang a1), BUKAN ke VIN/5V.",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-red-500/15 border border-red-500/40 rounded-xl p-2.5 text-red-200">
+                            <strong>⛔ PENTING:</strong> Jangan pernah menyambungkan VCC Sensor LDR ke jalur 5V/VIN! Pin <code class="font-bold">G34</code> ESP32 hanya tahan tegangan maksimal <strong>3,3V</strong>. Sambungkan VCC ke <strong>Pin 3V3 (Lubang a1)</strong>!
+                        </div>
+
+                        <div class="bg-purple-500/10 border border-purple-500/30 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-purple-300">Pilih Tipe Sensor LDR yang Kamu Punya:</span>
+                                <button onclick="toggleLdrHardwareType()" class="px-2 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold transition">
+                                    Ganti Tipe LDR di 3D
+                                </button>
+                            </div>
+
+                            <div class="bg-slate-900/90 p-2.5 rounded-lg space-y-1.5 border border-slate-800">
+                                <div class="font-bold text-white text-[11px]">🅰️ Jika Memakai Modul Sensor LDR (3 atau 4 Pin):</div>
+                                <p class="text-[11px] text-slate-400">Gunakan 3 kabel <strong>Male-to-Female (M-F)</strong> (ujung betina masuk ke pin modul LDR, ujung jantan ke breadboard):</p>
+                                <ul class="space-y-1 text-slate-200 text-[11px]">
+                                    <li>• <strong class="text-pink-400">Pin VCC LDR (Kabel Pink):</strong> Tancapkan ke <strong>Lubang a1 (Pin 3V3 ESP32)</strong>.</li>
+                                    <li>• <strong class="text-blue-400">Pin GND LDR (Kabel Biru):</strong> Tancapkan ke <strong>Jalur − (Garis Biru)</strong> breadboard.</li>
+                                    <li>• <strong class="text-purple-400">Pin AO / A-OUT LDR (Kabel Ungu):</strong> Tancapkan ke <strong>Lubang a5 (Pin G34 ESP32)</strong>.</li>
+                                    <li class="text-slate-400 text-[10px]">*(Pin DO / Digital Out dibiarkan kosong tidak dipakai).</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-slate-900/90 p-2.5 rounded-lg space-y-1 border border-slate-800">
+                                <div class="font-bold text-amber-300 text-[11px]">🅱️ Jika Memakai LDR Kecil 2 Kaki + Resistor 10kΩ:</div>
+                                <p class="text-[11px] text-slate-300">
+                                    Klik tombol <em>"Ganti Tipe LDR di 3D"</em> di atas untuk melihat posisinya di breadboard (Baris 41–44): Kaki 1 LDR di <code class="text-pink-300">c41</code> diberi <strong>3V3 (dari a1)</strong>, Kaki 2 LDR di <code class="text-purple-300">c43</code> dihubungkan ke <strong>Pin G34 (a5)</strong> sekaligus dipasangi <strong>Resistor 10kΩ</strong> menuju <strong>GND (−)</strong>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: 8,
+                title: "Cek Ulang 6 Poin Keamanan Sebelum Colok USB",
+                camera: "overview",
+                summary: "Pastikan keenam poin pemeriksaan di bawah ini sudah benar sebelum mencolokkan kabel USB ke laptop.",
+                details: `
+                    <div class="space-y-2 text-xs">
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>1. VCC Sensor LDR di 3V3 (Lubang a1):</strong> Pastikan VCC LDR masuk ke <code class="text-pink-400 font-bold">a1 (3V3)</code>, <u>bukan</u> ke garis merah (+5V).</span>
+                        </label>
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>2. Output AO Sensor LDR di G34 (Lubang a5):</strong> Kabel ungu dari pin <code class="text-purple-400 font-bold">AO</code> modul LDR masuk ke <code class="text-purple-400 font-bold">Lubang a5 (Pin G34)</code>.</span>
+                        </label>
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>3. Jalur 5V (VIN) & GND Tidak Terbalik:</strong> Lubang <code class="text-red-400">a19 (5V/VIN)</code> ke garis merah (+), dan <code class="text-blue-400">a14 (GND)</code> ke garis biru (−).</span>
+                        </label>
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>4. Sinyal Relay & Tombol Tepat:</strong> <code class="text-yellow-400">IN1 Relay</code> di <code class="text-yellow-400">a10 (G26)</code> dan <code class="text-emerald-400">Tombol</code> di <code class="text-emerald-400">a11 (G27)</code>.</span>
+                        </label>
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>5. Jumper Relay di Posisi H:</strong> Jumper kuning Channel 1 berada di posisi <strong>H</strong>, dan baut COM1/NO1 kencang.</span>
+                        </label>
+                        <label class="flex items-start gap-2 bg-slate-800/90 p-2.5 rounded-xl border border-slate-700 cursor-pointer">
+                            <input type="checkbox" class="mt-0.5 rounded bg-slate-900 border-slate-600 text-emerald-500">
+                            <span><strong>6. Kaki Panjang LED (+) Sebaris Resistor:</strong> Kaki panjang LED di <code class="text-white">c28</code>, kaki pendek di <code class="text-white">c29</code> ke GND.</span>
+                        </label>
+                    </div>
+                `
+            },
+            {
+                step: 9,
+                title: "Tes Alat Lengkap: Tombol Mode, Sensor LDR & Serial Monitor!",
+                camera: "overview",
+                summary: "Colok USB, buka Serial Monitor (115200), lalu uji coba sensor cahaya LDR (tutup pakai tangan & senter HP) serta tombol mode!",
+                details: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3 text-emerald-200">
+                            🎉 <strong>Saatnya Uji Coba!</strong> Geser slider <strong>"Intensitas Cahaya ke Sensor LDR"</strong> di panel bawah atau klik tombol <strong>"🌙 Tutup LDR (Gelap)"</strong> dan <strong>"☀️ Senter LDR (Terang)"</strong> untuk melihat simulasi persis seperti alat aslimu!
+                        </div>
+
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 space-y-2">
+                            <div class="font-bold text-white">1. Cara Tes Sensor Cahaya LDR (Saat MODE: AUTO):</div>
+                            <ul class="list-disc list-inside text-slate-300 space-y-1">
+                                <li><strong>Simulasi Malam (Gelap):</strong> Tutup kepala sensor LDR dengan telapak tanganmu selama <strong>~5 detik</strong>. Nilai ADC di Serial Monitor akan naik (di atas 2000), relay berbunyi <em>"KLIK"</em>, dan <strong>Lampu PJU Menyala!</strong></li>
+                                <li><strong>Simulasi Siang (Terang):</strong> Buka tanganmu atau sorot kepala LDR dengan senter HP selama <strong>~5 detik</strong>. Nilai ADC akan turun, relay berbunyi <em>"KLIK"</em>, dan <strong>Lampu PJU Mati!</strong></li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-1 text-[11px] text-amber-200">
+                            <div class="font-bold text-amber-300">🔧 Bagaimana Kalau Arah Angka ADC Terbalik atau Kurang Peka?</div>
+                            <p>• Jika saat ditutup tangan lampunya malah mati (dan saat disenter malah nyala), artinya logika arah ADC di kode perlu dibalik (<code class="font-bold">&lt;</code> diganti <code class="font-bold">&gt;</code> pada threshold cahaya).</p>
+                            <p>• Kamu juga bisa memutar <strong>baut potensiometer biru</strong> di modul LDR dengan obeng kecil untuk mengatur kepekaan sensor.</p>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // ============================================================================
+        // THREE.JS 3D SCENE & ACCURATE HARDWARE MODELS
+        // ============================================================================
+        let scene, camera, renderer, controls;
+        let currentStep = 1;
+        let showAllWiresOverride = false;
+        let ldrHardwareType = 'MODULE'; // 'MODULE' (4-Pin Blue PCB) or 'BARE' (2-Leg LDR + 10k Resistor on Breadboard)
+        let wireConnectMode = 'HOLE_A'; // 'HOLE_A' (Plugged into Column a holes) or 'DIRECT_PIN' (Plugged onto ESP32 top pins)
+
+        const stepWireGroups = {};
+        let esp32Group, relayGroup, ldrModuleGroup, ldrBareGroup, sunIndicatorGroup;
+        let mainLedBulbMat, mainLedGlowSprite, relayCh1LedMat, powerLedEspMat, powerLedRelayMat, ldrModuleLedMat, buttonCapMesh;
+        let sunSphereMat, sunRayLight;
+        const interactiveObjects = [];
+
+        // Breadboard 830 Coordinate System (Rows 1 to 46)
+        const PITCH = 0.36;
+        const ROW_START_Z = -8.1;
+
+        function getHolePos(col, row) {
+            const z = ROW_START_Z + (row - 1) * PITCH;
+            let x = 0;
+            if (col === 'L+') x = -3.1;
+            else if (col === 'L-') x = -2.65;
+            else if (col === 'a') x = -1.75;
+            else if (col === 'b') x = -1.37;
+            else if (col === 'c') x = -0.99;
+            else if (col === 'd') x = -0.61;
+            else if (col === 'e') x = -0.23;
+            else if (col === 'f') x = 0.53;
+            else if (col === 'g') x = 0.91;
+            else if (col === 'h') x = 1.29;
+            else if (col === 'i') x = 1.67;
+            else if (col === 'j') x = 2.05;
+            else if (col === 'R+') x = 2.95;
+            else if (col === 'R-') x = 3.4;
+
+            return new THREE.Vector3(x, 0.32, z);
+        }
+
+        // Helper for ESP32 Left Side Connection Point (either Hole 'a' or Direct Pin 'b' top)
+        function getEspLeftPoint(row) {
+            if (wireConnectMode === 'HOLE_A') {
+                return getHolePos('a', row);
+            } else {
+                const posB = getHolePos('b', row);
+                return new THREE.Vector3(posB.x, 0.82, posB.z);
+            }
+        }
+
+        // External Module Terminal Coordinates
+        const relayTerminals = {
+            DC_PLUS: new THREE.Vector3(5.2, 0.72, -3.5),
+            DC_MINUS: new THREE.Vector3(5.2, 0.72, -2.9),
+            IN1: new THREE.Vector3(5.2, 0.72, -2.3),
+            IN2: new THREE.Vector3(5.2, 0.72, -1.7),
+            JUMPER_H: new THREE.Vector3(5.9, 0.65, -3.5),
+            NC1: new THREE.Vector3(9.4, 0.85, -3.4),
+            COM1: new THREE.Vector3(9.4, 0.85, -2.8),
+            NO1: new THREE.Vector3(9.4, 0.85, -2.2)
+        };
+
+        // LDR 4-Pin Module Coordinates (Placed to the Left of Breadboard so wires to a1, L-, and a5 are crystal clear!)
+        const ldrModuleTerminals = {
+            VCC: new THREE.Vector3(-5.5, 0.52, -6.8),
+            GND: new THREE.Vector3(-5.5, 0.52, -6.35),
+            DO:  new THREE.Vector3(-5.5, 0.52, -5.9),
+            AO:  new THREE.Vector3(-5.5, 0.52, -5.45)
+        };
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x070b12);
+
+            camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 200);
+            camera.position.set(-4.5, 13.0, 9.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.target.set(0.5, 0, -0.5);
+            controls.maxPolarAngle = Math.PI / 2 - 0.03;
+            controls.minDistance = 3;
+            controls.maxDistance = 34;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+            dirLight.position.set(8, 20, 12);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.3);
+            fillLight.position.set(-12, 10, -8);
+            scene.add(fillLight);
+
+            // Workbench Grid
+            const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -0.05;
+            scene.add(gridHelper);
+
+            for (let s = 1; s <= 9; s++) {
+                stepWireGroups[s] = new THREE.Group();
+                scene.add(stepWireGroups[s]);
+            }
+
+            buildBreadboard830();
+            buildESP32_38Pin();
+            buildRelay2Channel();
+            buildLdrSensorModels();
+            rebuildAllStepWires();
+
+            setupInteraction(container);
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function createTextLabel(text, bgColor = 'rgba(15, 23, 42, 0.92)', textColor = '#ffffff', fontSize = 42, scale = 0.8) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.font = `bold ${fontSize}px Inter, monospace`;
+            const metrics = ctx.measureText(text);
+            const padX = 22;
+            const padY = 14;
+            canvas.width = metrics.width + padX * 2;
+            canvas.height = fontSize + padY * 2;
+
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.roundRect(2, 2, canvas.width - 4, canvas.height - 4, 12);
+            ctx.fill();
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = textColor;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.font = `bold ${fontSize}px Inter, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.minFilter = THREE.LinearFilter;
+            const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+            const sprite = new THREE.Sprite(spriteMat);
+            const aspect = canvas.width / canvas.height;
+            sprite.scale.set(scale * aspect * 0.44, scale * 0.44, 1);
+            sprite.renderOrder = 999;
+            return sprite;
+        }
+
+        // 1. BUILD BREADBOARD 830 TIE-POINTS (Rows 1 to 46)
+        function buildBreadboard830() {
+            const bbGroup = new THREE.Group();
+
+            const bodyGeo = new THREE.BoxGeometry(7.6, 0.6, 17.6);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            bodyMesh.position.set(0.15, 0, 0.1);
+            bodyMesh.receiveShadow = true;
+            bbGroup.add(bodyMesh);
+
+            // Center Trench
+            const grooveGeo = new THREE.BoxGeometry(0.26, 0.1, 17.2);
+            const grooveMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1 });
+            const grooveMesh = new THREE.Mesh(grooveGeo, grooveMat);
+            grooveMesh.position.set(0.15, 0.28, 0.1);
+            bbGroup.add(grooveMesh);
+
+            // Power Rail Colored Lines (Red + and Blue -)
+            const redLineMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const blueLineMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+            const lineGeo = new THREE.BoxGeometry(0.06, 0.02, 16.4);
+
+            const leftRed = new THREE.Mesh(lineGeo, redLineMat);
+            leftRed.position.set(-3.32, 0.31, 0.1);
+            bbGroup.add(leftRed);
+
+            const leftBlue = new THREE.Mesh(lineGeo, blueLineMat);
+            leftBlue.position.set(-2.42, 0.31, 0.1);
+            bbGroup.add(leftBlue);
+
+            // Highlight Column 'a' (Rows 1-19) - The 1 remaining open row next to ESP32
+            const colAHighlightGeo = new THREE.BoxGeometry(0.32, 0.02, 6.8);
+            const colAHighlightMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 });
+            const colAHighlight = new THREE.Mesh(colAHighlightGeo, colAHighlightMat);
+            colAHighlight.position.set(-1.75, 0.31, -4.85);
+            bbGroup.add(colAHighlight);
+
+            const holeGeo = new THREE.BoxGeometry(0.14, 0.04, 0.14);
+            const holeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            const cols = ['L+', 'L-', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'R+', 'R-'];
+
+            for (let r = 1; r <= 46; r++) {
+                cols.forEach(c => {
+                    const pos = getHolePos(c, r);
+                    const hole = new THREE.Mesh(holeGeo, holeMat);
+                    hole.position.set(pos.x, 0.31, pos.z);
+                    bbGroup.add(hole);
+                });
+            }
+
+            // Column Letters a-j
+            ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach(c => {
+                const pos = getHolePos(c, 1);
+                const lbl = createTextLabel(c, c === 'a' ? '#0284c7' : '#334155', '#ffffff', 36, 0.52);
+                lbl.position.set(pos.x, 0.45, ROW_START_Z - 0.55);
+                bbGroup.add(lbl);
+            });
+
+            const plusLbl = createTextLabel('+', '#dc2626', '#ffffff', 40, 0.58);
+            plusLbl.position.set(-3.1, 0.45, ROW_START_Z - 0.55);
+            bbGroup.add(plusLbl);
+
+            const minusLbl = createTextLabel('−', '#2563eb', '#ffffff', 40, 0.58);
+            minusLbl.position.set(-2.65, 0.45, ROW_START_Z - 0.55);
+            bbGroup.add(minusLbl);
+
+            // Key Row Labels along Column 'a'
+            const keyRows = [1, 5, 10, 11, 14, 19, 24, 28, 29, 33, 35, 41, 43];
+            keyRows.forEach(r => {
+                const pos = getHolePos('a', r);
+                const isUsed = [1, 5, 10, 11, 14, 19, 24, 28, 29, 33, 35].includes(r);
+                const rowLbl = createTextLabel(`${r}`, isUsed ? '#0f172a' : '#334155', isUsed ? '#38bdf8' : '#cbd5e1', 34, 0.48);
+                rowLbl.position.set(-2.18, 0.38, pos.z);
+                bbGroup.add(rowLbl);
+            });
+
+            scene.add(bbGroup);
+        }
+
+        // 2. BUILD ESP32 38-PIN DEVKIT V1 (Accurate 19 Left Pins: Row 1=3V3, Row 5=G34, Row 10=G26, Row 11=G27, Row 14=GND, Row 19=5V/VIN)
+        function buildESP32_38Pin() {
+            esp32Group = new THREE.Group();
+            const centerZ = (getHolePos('b', 1).z + getHolePos('b', 19).z) / 2;
+
+            const pcbGeo = new THREE.BoxGeometry(3.6, 0.16, 6.85);
+            const pcbMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 });
+            const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+            pcb.position.set(0.34, 0.62, centerZ);
+            pcb.castShadow = true;
+            pcb.userData = {
+                title: "ESP32 38-Pin DevKit V1",
+                desc: "Tertancap di Baris 1–19 (Kaki kiri di Kolom b, kaki kanan di Kolom j). Menyisakan 1 baris lubang terbuka di Kolom a (sebelah kiri) untuk menancapkan semua kabel!"
+            };
+            interactiveObjects.push(pcb);
+            esp32Group.add(pcb);
+
+            // Metal Wi-Fi Module at Top (Rows 1-7)
+            const shieldGeo = new THREE.BoxGeometry(2.2, 0.18, 2.4);
+            const shieldMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
+            const shield = new THREE.Mesh(shieldGeo, shieldMat);
+            shield.position.set(0.34, 0.75, centerZ - 1.6);
+            esp32Group.add(shield);
+
+            // Micro-USB / USB-C Port at Bottom Edge (Row 19)
+            const usbGeo = new THREE.BoxGeometry(1.1, 0.26, 0.75);
+            const usbMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 });
+            const usb = new THREE.Mesh(usbGeo, usbMat);
+            usb.position.set(0.34, 0.72, getHolePos('b', 19).z + 0.2);
+            esp32Group.add(usb);
+
+            // Power LED on ESP32
+            const pwrLedGeo = new THREE.SphereGeometry(0.08, 12, 12);
+            powerLedEspMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const pwrLed = new THREE.Mesh(pwrLedGeo, powerLedEspMat);
+            pwrLed.position.set(-0.4, 0.73, getHolePos('b', 18).z);
+            esp32Group.add(pwrLed);
+
+            // Accurate 19 Pins on Left Side (Rows 1 to 19)
+            const keyLeftPins = {
+                1:  { name: "3V3",    color: "#f472b6", desc: "Baris 1 Kiri (Lubang a1): Pin Daya 3.3V — Wajib dipakai untuk VCC Sensor Cahaya LDR!" },
+                5:  { name: "G34",    color: "#c084fc", desc: "Baris 5 Kiri (Lubang a5): Pin Analog G34 — Dihubungkan ke pin AO (Output) Sensor Cahaya LDR." },
+                10: { name: "G26",    color: "#facc15", desc: "Baris 10 Kiri (Lubang a10): Pin Output G26 — Dihubungkan ke terminal IN1 Modul Relay." },
+                11: { name: "G27",    color: "#34d399", desc: "Baris 11 Kiri (Lubang a11): Pin Input G27 — Dihubungkan ke kaki kiri Tombol Mode." },
+                14: { name: "GND",    color: "#60a5fa", desc: "Baris 14 Kiri (Lubang a14): Pin Ground — Dihubungkan ke Jalur Biru (−) Breadboard." },
+                19: { name: "5V/VIN", color: "#f87171", desc: "Baris 19 Kiri (Lubang a19): Pin 5V / VIN — Dihubungkan ke Jalur Merah (+) Breadboard." }
+            };
+
+            const pinGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8);
+            const pinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8 });
+
+            for (let r = 1; r <= 19; r++) {
+                const posB = getHolePos('b', r);
+                const posJ = getHolePos('j', r);
+
+                const pinL = new THREE.Mesh(pinGeo, pinMat);
+                pinL.position.set(posB.x, 0.5, posB.z);
+                esp32Group.add(pinL);
+
+                const pinR = new THREE.Mesh(pinGeo, pinMat);
+                pinR.position.set(posJ.x, 0.5, posJ.z);
+                esp32Group.add(pinR);
+
+                if (keyLeftPins[r]) {
+                    const info = keyLeftPins[r];
+                    const posA = getHolePos('a', r);
+
+                    // Glowing Target Ring on Hole 'a'
+                    const ringGeo = new THREE.RingGeometry(0.08, 0.15, 16);
+                    const ringMat = new THREE.MeshBasicMaterial({ color: info.color, side: THREE.DoubleSide });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.rotation.x = -Math.PI / 2;
+                    ring.position.set(posA.x, 0.33, posA.z);
+                    ring.userData = { title: `Lubang a${r} • Pin ${info.name}`, desc: info.desc };
+                    interactiveObjects.push(ring);
+                    esp32Group.add(ring);
+
+                    const lbl = createTextLabel(`${info.name} (a${r})`, '#0f172a', info.color, 34, 0.62);
+                    lbl.position.set(-0.78, 0.88, posA.z);
+                    esp32Group.add(lbl);
+                }
+            }
+
+            scene.add(esp32Group);
+        }
+
+        // 3. BUILD 2-CHANNEL RELAY MODULE (High/Low Level Trigger)
+        function buildRelay2Channel() {
+            relayGroup = new THREE.Group();
+
+            const pcbGeo = new THREE.BoxGeometry(5.2, 0.16, 3.8);
+            const pcbMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 });
+            const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+            pcb.position.set(7.3, 0.25, -2.6);
+            pcb.castShadow = true;
+            pcb.userData = {
+                title: "Modul Relay 2 Channel (High/Low Trigger)",
+                desc: "Pastikan Jumper Kuning CH1 berada di posisi H (High). Terminal DC+ ke +5V, DC- ke GND, dan IN1 ke Pin G26 (Lubang a10)."
+            };
+            interactiveObjects.push(pcb);
+            relayGroup.add(pcb);
+
+            const cubeGeo = new THREE.BoxGeometry(2.1, 1.15, 1.35);
+            const cubeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3 });
+
+            const relayK1 = new THREE.Mesh(cubeGeo, cubeMat);
+            relayK1.position.set(7.5, 0.9, -2.8);
+            relayK1.castShadow = true;
+            relayGroup.add(relayK1);
+
+            const relayK2 = new THREE.Mesh(cubeGeo, cubeMat);
+            relayK2.position.set(7.5, 0.9, -1.25);
+            relayK2.castShadow = true;
+            relayGroup.add(relayK2);
+
+            const k1Lbl = createTextLabel("RELAY CH1 (Aktif)", "#1e3a8a", "#93c5fd", 34, 0.7);
+            k1Lbl.position.set(7.5, 1.65, -2.8);
+            relayGroup.add(k1Lbl);
+
+            // Input Block (DC+, DC-, IN1, IN2)
+            const inBlockGeo = new THREE.BoxGeometry(0.7, 0.65, 2.5);
+            const greenTermMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+            const inBlock = new THREE.Mesh(inBlockGeo, greenTermMat);
+            inBlock.position.set(5.2, 0.55, -2.6);
+            relayGroup.add(inBlock);
+
+            const screwGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.12, 12);
+            const screwMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 });
+
+            const inputPins = [
+                { key: 'DC_PLUS', label: 'DC+', color: '#f87171', desc: 'Sambungkan ke Jalur + (Merah / 5V) Breadboard' },
+                { key: 'DC_MINUS', label: 'DC−', color: '#60a5fa', desc: 'Sambungkan ke Jalur − (Biru / GND) Breadboard' },
+                { key: 'IN1', label: 'IN1', color: '#facc15', desc: 'Sambungkan ke Pin G26 ESP32 (Lubang a10)' },
+                { key: 'IN2', label: 'IN2', color: '#94a3b8', desc: 'Kosong (Tidak dipakai)' }
+            ];
+
+            inputPins.forEach(item => {
+                const pos = relayTerminals[item.key];
+                const screw = new THREE.Mesh(screwGeo, screwMat);
+                screw.position.set(pos.x, pos.y + 0.15, pos.z);
+                screw.userData = { title: `Terminal Relay ${item.label}`, desc: item.desc };
+                interactiveObjects.push(screw);
+                relayGroup.add(screw);
+
+                const lbl = createTextLabel(item.label, '#0f172a', item.color, 32, 0.52);
+                lbl.position.set(pos.x - 0.55, pos.y + 0.35, pos.z);
+                relayGroup.add(lbl);
+            });
+
+            // Yellow Jumper at H
+            const jumperGeo = new THREE.BoxGeometry(0.35, 0.42, 0.25);
+            const jumperMat = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
+            const jumperH = new THREE.Mesh(jumperGeo, jumperMat);
+            jumperH.position.copy(relayTerminals.JUMPER_H);
+            jumperH.userData = {
+                title: "Jumper Kuning CH1 = Posisi H (High)",
+                desc: "Pastikan jumper kuning berada di posisi H agar relay menyala ketika Pin G26 bernilai HIGH."
+            };
+            interactiveObjects.push(jumperH);
+            relayGroup.add(jumperH);
+
+            const jmpLbl = createTextLabel("Jumper: H", "#713f12", "#fef08a", 32, 0.58);
+            jmpLbl.position.set(relayTerminals.JUMPER_H.x, 1.25, relayTerminals.JUMPER_H.z);
+            relayGroup.add(jmpLbl);
+
+            // Output Block (NC1, COM1, NO1)
+            const outBlockGeo = new THREE.BoxGeometry(0.75, 0.75, 2.0);
+            const blueTermMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+            const outBlock = new THREE.Mesh(outBlockGeo, blueTermMat);
+            outBlock.position.set(9.4, 0.6, -2.8);
+            relayGroup.add(outBlock);
+
+            const outputPins = [
+                { key: 'NC1', label: 'NC1 (Kosong)', color: '#94a3b8', desc: 'Biarkan kosong.' },
+                { key: 'COM1', label: 'COM1 (+5V)', color: '#f87171', desc: 'Sambungkan ke Jalur + (Merah) Breadboard.' },
+                { key: 'NO1', label: 'NO1 (Ke a24)', color: '#fb923c', desc: 'Sambungkan ke Breadboard Baris 24 Kolom a (menuju Resistor & LED).' }
+            ];
+
+            outputPins.forEach(item => {
+                const pos = relayTerminals[item.key];
+                const screw = new THREE.Mesh(screwGeo, screwMat);
+                screw.position.set(pos.x, pos.y + 0.15, pos.z);
+                screw.userData = { title: `Baut Output ${item.label}`, desc: item.desc };
+                interactiveObjects.push(screw);
+                relayGroup.add(screw);
+
+                const lbl = createTextLabel(item.label, '#0f172a', item.color, 32, 0.58);
+                lbl.position.set(pos.x + 0.85, pos.y + 0.35, pos.z);
+                relayGroup.add(lbl);
+            });
+
+            // Status LEDs on Relay
+            const smallLedGeo = new THREE.SphereGeometry(0.09, 12, 12);
+            powerLedRelayMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            const pwrRelayLed = new THREE.Mesh(smallLedGeo, powerLedRelayMat);
+            pwrRelayLed.position.set(6.0, 0.4, -1.5);
+            relayGroup.add(pwrRelayLed);
+
+            relayCh1LedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const ch1Led = new THREE.Mesh(smallLedGeo, relayCh1LedMat);
+            ch1Led.position.set(6.0, 0.4, -2.8);
+            relayGroup.add(ch1Led);
+
+            scene.add(relayGroup);
+        }
+
+        // 4. BUILD LDR LIGHT SENSOR MODULE (4-Pin PCB Module + Bare LDR Option + 3D Sun Light Indicator)
+        function buildLdrSensorModels() {
+            // A. 4-Pin Blue PCB LDR Sensor Module (Placed on the Left of Breadboard)
+            ldrModuleGroup = new THREE.Group();
+
+            const pcbGeo = new THREE.BoxGeometry(2.7, 0.14, 1.85);
+            const pcbMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
+            const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+            pcb.position.set(-6.7, 0.25, -6.1);
+            pcb.castShadow = true;
+            pcb.userData = {
+                title: "Modul Sensor Cahaya LDR (VCC, GND, DO, AO)",
+                desc: "VCC disambung ke 3V3 (Lubang a1), GND ke Jalur Biru (−), dan AO (Analog Out) ke Pin G34 (Lubang a5). Jangan sambung VCC ke 5V!"
+            };
+            interactiveObjects.push(pcb);
+            ldrModuleGroup.add(pcb);
+
+            // Blue Potentiometer with brass screw on LDR Module
+            const potGeo = new THREE.BoxGeometry(0.55, 0.45, 0.55);
+            const potMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+            const pot = new THREE.Mesh(potGeo, potMat);
+            pot.position.set(-6.7, 0.5, -6.1);
+            ldrModuleGroup.add(pot);
+
+            const potScrew = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8 })
+            );
+            potScrew.position.set(-6.7, 0.75, -6.1);
+            ldrModuleGroup.add(potScrew);
+
+            // LDR Photoresistor Head sticking out on the left of module
+            const ldrDiscGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.12, 18);
+            const ldrDiscMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.3 });
+            const ldrDisc = new THREE.Mesh(ldrDiscGeo, ldrDiscMat);
+            ldrDisc.position.set(-8.15, 0.55, -6.1);
+            ldrDisc.rotation.z = Math.PI / 4;
+            ldrDisc.userData = {
+                title: "Kepala Sensor LDR (Peka Cahaya)",
+                desc: "Tutup kepala sensor ini dengan tangan untuk simulasi Malam (Gelap), atau sorot dengan senter HP untuk simulasi Siang (Terang)."
+            };
+            interactiveObjects.push(ldrDisc);
+            ldrModuleGroup.add(ldrDisc);
+
+            // LDR Module Indicator LED
+            ldrModuleLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            const modLed = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), ldrModuleLedMat);
+            modLed.position.set(-6.1, 0.38, -5.5);
+            ldrModuleGroup.add(modLed);
+
+            // 4 Header Pins on Right Edge of LDR Module (VCC, GND, DO, AO)
+            const ldrPinsInfo = [
+                { key: 'VCC', label: 'VCC (Ke 3V3 a1)', color: '#f472b6', desc: 'Wajib sambung ke Pin 3V3 ESP32 (Lubang a1), BUKAN ke 5V/VIN!' },
+                { key: 'GND', label: 'GND (Ke Jalur −)', color: '#60a5fa', desc: 'Sambungkan ke Jalur Biru (− / GND) Breadboard.' },
+                { key: 'DO',  label: 'DO (Kosong)',      color: '#94a3b8', desc: 'Digital Output — Biarkan kosong karena kita memakai pembacaan ADC analog.' },
+                { key: 'AO',  label: 'AO (Ke G34 a5)',   color: '#c084fc', desc: 'Analog Output (A OUT) — Sambungkan ke Pin G34 ESP32 (Lubang a5).' }
+            ];
+
+            ldrPinsInfo.forEach(item => {
+                const pos = ldrModuleTerminals[item.key];
+                const pinMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.04, 0.35, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8 })
+                );
+                pinMesh.position.copy(pos);
+                pinMesh.userData = { title: `Pin Modul LDR: ${item.label}`, desc: item.desc };
+                interactiveObjects.push(pinMesh);
+                ldrModuleGroup.add(pinMesh);
+
+                const lbl = createTextLabel(item.key, '#0f172a', item.color, 30, 0.45);
+                lbl.position.set(pos.x - 0.45, pos.y + 0.32, pos.z);
+                ldrModuleGroup.add(lbl);
+            });
+
+            const modTitle = createTextLabel("MODUL SENSOR LDR", "#3b0764", "#e9d5ff", 34, 0.65);
+            modTitle.position.set(-6.9, 1.3, -6.1);
+            ldrModuleGroup.add(modTitle);
+
+            scene.add(ldrModuleGroup);
+
+            // B. Bare 2-Leg LDR + 10k Resistor on Breadboard (Rows 41-44)
+            ldrBareGroup = new THREE.Group();
+            const posC41 = getHolePos('c', 41);
+            const posC43 = getHolePos('c', 43);
+            const bareMidZ = (posC41.z + posC43.z) / 2;
+
+            const bareDisc = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16),
+                new THREE.MeshStandardMaterial({ color: 0xf97316 })
+            );
+            bareDisc.position.set(posC41.x, 0.95, bareMidZ);
+            bareDisc.userData = {
+                title: "LDR 2 Kaki (Baris 41 & 43 Kolom c)",
+                desc: "Kaki 1 di c41 diberi 3.3V (dari a1). Kaki 2 di c43 dihubungkan ke G34 (a5) dan dipasang Resistor 10kΩ ke GND."
+            };
+            interactiveObjects.push(bareDisc);
+            ldrBareGroup.add(bareDisc);
+
+            const leadMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 });
+            const bLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), leadMat);
+            bLeg1.position.set(posC41.x, 0.6, posC41.z);
+            ldrBareGroup.add(bLeg1);
+
+            const bLeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), leadMat);
+            bLeg2.position.set(posC43.x, 0.6, posC43.z);
+            ldrBareGroup.add(bLeg2);
+
+            // 10k Pull-down Resistor from b43 to L- (Row 43)
+            const posB43 = getHolePos('b', 43);
+            const posGnd43 = getHolePos('L-', 43);
+            const r10kBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.11, 0.11, 0.8, 12),
+                new THREE.MeshStandardMaterial({ color: 0xb45309 })
+            );
+            r10kBody.rotation.z = Math.PI / 2;
+            r10kBody.position.set((posB43.x + posGnd43.x) / 2, 0.65, posB43.z);
+            ldrBareGroup.add(r10kBody);
+
+            const bareLbl = createTextLabel("LDR 2 Kaki + Resistor 10kΩ (Baris 41–43)", "#3b0764", "#e9d5ff", 32, 0.62);
+            bareLbl.position.set(posC41.x + 0.5, 1.45, bareMidZ);
+            ldrBareGroup.add(bareLbl);
+
+            scene.add(ldrBareGroup);
+
+            // C. 3D Floating Sun / Light Source above the active LDR Sensor
+            sunIndicatorGroup = new THREE.Group();
+            const sunGeo = new THREE.SphereGeometry(0.42, 20, 20);
+            sunSphereMat = new THREE.MeshBasicMaterial({ color: 0x312e81 });
+            const sunMesh = new THREE.Mesh(sunGeo, sunSphereMat);
+            sunIndicatorGroup.add(sunMesh);
+
+            sunRayLight = new THREE.PointLight(0xfacc15, 0.2, 8);
+            sunIndicatorGroup.add(sunRayLight);
+
+            sunIndicatorGroup.position.set(-8.15, 2.3, -6.1);
+            scene.add(sunIndicatorGroup);
+        }
+
+        // Helper to create 3D Jumper Wire
+        function createJumperWire(startVec, endVec, colorHex, arcHeight = 1.2, title = "", desc = "") {
+            const wireGroup = new THREE.Group();
+
+            const mid1 = new THREE.Vector3().lerpVectors(startVec, endVec, 0.25);
+            mid1.y += arcHeight;
+            const mid2 = new THREE.Vector3().lerpVectors(startVec, endVec, 0.75);
+            mid2.y += arcHeight;
+
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(startVec.x, startVec.y + 0.14, startVec.z),
+                mid1,
+                mid2,
+                new THREE.Vector3(endVec.x, endVec.y + 0.14, endVec.z)
+            ]);
+
+            const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.055, 10, false);
+            const tubeMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32 });
+            const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+            tubeMesh.castShadow = true;
+            if (title) {
+                tubeMesh.userData = { title, desc };
+                interactiveObjects.push(tubeMesh);
+            }
+            wireGroup.add(tubeMesh);
+
+            const dupontGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.3, 10);
+            const dupontMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+
+            const bootStart = new THREE.Mesh(dupontGeo, dupontMat);
+            bootStart.position.set(startVec.x, startVec.y + 0.12, startVec.z);
+            wireGroup.add(bootStart);
+
+            const bootEnd = new THREE.Mesh(dupontGeo, dupontMat);
+            bootEnd.position.set(endVec.x, endVec.y + 0.12, endVec.z);
+            wireGroup.add(bootEnd);
+
+            return wireGroup;
+        }
+
+        // Build or Rebuild All Step Wires (supports toggling Wire Mode & LDR Type dynamically!)
+        function rebuildAllStepWires() {
+            for (let s = 2; s <= 9; s++) {
+                while (stepWireGroups[s].children.length > 0) {
+                    stepWireGroups[s].remove(stepWireGroups[s].children[0]);
+                }
+            }
+
+            // STEP 2: Power Rails (GND Row 14 -> L-, 5V/VIN Row 19 -> L+)
+            stepWireGroups[2].add(createJumperWire(
+                getEspLeftPoint(14),
+                getHolePos('L-', 14),
+                0x3b82f6,
+                0.7,
+                "Kabel GND ESP32 (Biru)",
+                "Dari Pin GND ESP32 (Baris 14 Kiri / Lubang a14) menuju ke Jalur Biru (−) Breadboard."
+            ));
+            stepWireGroups[2].add(createJumperWire(
+                getEspLeftPoint(19),
+                getHolePos('L+', 19),
+                0xef4444,
+                0.7,
+                "Kabel 5V / VIN ESP32 (Merah)",
+                "Dari Pin 5V/VIN ESP32 (Baris 19 Kiri / Lubang a19) menuju ke Jalur Merah (+) Breadboard."
+            ));
+
+            // STEP 3: Relay Inputs (DC+ -> L+, DC- -> L-, IN1 -> Pin G26 at Row 10)
+            stepWireGroups[3].add(createJumperWire(
+                getHolePos('L+', 3),
+                relayTerminals.DC_PLUS,
+                0xef4444,
+                1.8,
+                "Kabel DC+ Relay (Merah)",
+                "Dari Jalur Merah (+ 5V) Breadboard ke terminal DC+ Modul Relay."
+            ));
+            stepWireGroups[3].add(createJumperWire(
+                getHolePos('L-', 5),
+                relayTerminals.DC_MINUS,
+                0x3b82f6,
+                1.6,
+                "Kabel DC− Relay (Biru)",
+                "Dari Jalur Biru (− GND) Breadboard ke terminal DC− Modul Relay."
+            ));
+            stepWireGroups[3].add(createJumperWire(
+                getEspLeftPoint(10),
+                relayTerminals.IN1,
+                0xfacc15,
+                2.1,
+                "Kabel Sinyal IN1 Relay (Kuning)",
+                "Dari Pin G26 ESP32 (Baris 10 Kiri / Lubang a10) menuju terminal IN1 Modul Relay."
+            ));
+
+            // STEP 4: Relay Outputs (COM1 -> L+, NO1 -> Hole a24)
+            stepWireGroups[4].add(createJumperWire(
+                getHolePos('L+', 22),
+                relayTerminals.COM1,
+                0xef4444,
+                2.4,
+                "Kabel Baut COM1 Relay (Merah)",
+                "Dari Jalur Merah (+ 5V) Breadboard masuk ke baut tengah COM1 Relay Channel 1."
+            ));
+            stepWireGroups[4].add(createJumperWire(
+                relayTerminals.NO1,
+                getHolePos('a', 24),
+                0xf97316,
+                2.1,
+                "Kabel Baut NO1 Relay (Oranye)",
+                "Dari baut NO1 Relay menuju ke Breadboard Baris 24 Kolom a (a24)."
+            ));
+
+            // STEP 5: Resistor 220 Ohm (b24-b28) + LED (+c28, -c29) + GND Wire (d29 -> L-)
+            buildStep5DiscreteLED();
+
+            // STEP 6: Push Button (Rows 33-35) + G27 Wire (a33 -> Row 11 G27) + GND Wire (j35 -> L-)
+            buildStep6DiscreteButton();
+
+            // STEP 7: LDR Light Sensor Wires (VCC -> 3V3 at Row 1, GND -> L-, AO -> G34 at Row 5)
+            if (ldrHardwareType === 'MODULE') {
+                ldrModuleGroup.visible = (showAllWiresOverride || currentStep >= 7);
+                ldrBareGroup.visible = false;
+                sunIndicatorGroup.position.set(-8.15, 2.2, -6.1);
+
+                stepWireGroups[7].add(createJumperWire(
+                    ldrModuleTerminals.VCC,
+                    getEspLeftPoint(1),
+                    0xec4899,
+                    1.3,
+                    "Kabel VCC Sensor LDR ke 3V3 (Pink)",
+                    "PENTING: Dari pin VCC Modul LDR menuju Pin 3V3 ESP32 (Baris 1 Kiri / Lubang a1). Jangan ke 5V!"
+                ));
+                stepWireGroups[7].add(createJumperWire(
+                    ldrModuleTerminals.GND,
+                    getHolePos('L-', 3),
+                    0x3b82f6,
+                    1.1,
+                    "Kabel GND Sensor LDR (Biru)",
+                    "Dari pin GND Modul LDR menuju ke Jalur Biru (− / GND) Breadboard."
+                ));
+                stepWireGroups[7].add(createJumperWire(
+                    ldrModuleTerminals.AO,
+                    getEspLeftPoint(5),
+                    0xa855f7,
+                    1.5,
+                    "Kabel AO Sensor LDR ke Pin G34 (Ungu)",
+                    "Dari pin AO (Analog Out) Modul LDR menuju ke Pin G34 ESP32 (Baris 5 Kiri / Lubang a5)."
+                ));
+            } else {
+                ldrModuleGroup.visible = false;
+                ldrBareGroup.visible = (showAllWiresOverride || currentStep >= 7);
+                const posC41 = getHolePos('c', 41);
+                sunIndicatorGroup.position.set(posC41.x, 2.3, posC41.z + 0.35);
+
+                stepWireGroups[7].add(createJumperWire(
+                    getHolePos('a', 41),
+                    getEspLeftPoint(1),
+                    0xec4899,
+                    1.8,
+                    "Kabel 3V3 ke Kaki 1 LDR (Pink)",
+                    "Dari Pin 3V3 ESP32 (Lubang a1) menuju ke Baris 41 Kolom a (sebaris Kaki 1 LDR)."
+                ));
+                stepWireGroups[7].add(createJumperWire(
+                    getHolePos('d', 43),
+                    getEspLeftPoint(5),
+                    0xa855f7,
+                    2.0,
+                    "Kabel Output LDR ke Pin G34 (Ungu)",
+                    "Dari titik temu Kaki 2 LDR & Resistor 10kΩ (Baris 43 Kolom d) menuju ke Pin G34 ESP32 (Lubang a5)."
+                ));
+            }
+
+            updateSceneVisibility();
+        }
+
+        function buildStep5DiscreteLED() {
+            const grp = stepWireGroups[5];
+            const posB24 = getHolePos('b', 24);
+            const posB28 = getHolePos('b', 28);
+            const leadMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 });
+
+            const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8), leadMat);
+            leg1.position.set(posB24.x, 0.52, posB24.z);
+            grp.add(leg1);
+
+            const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8), leadMat);
+            leg2.position.set(posB28.x, 0.52, posB28.z);
+            grp.add(leg2);
+
+            const midZ = (posB24.z + posB28.z) / 2;
+            const resGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.95, 14);
+            resGeo.rotateX(Math.PI / 2);
+            const resMesh = new THREE.Mesh(resGeo, new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 }));
+            resMesh.position.set(posB24.x, 0.72, midZ);
+            resMesh.userData = {
+                title: "Resistor 220 Ω (Baris 24–28 Kolom b)",
+                desc: "Kaki 1 di b24 (sebaris kabel NO1 di a24). Kaki 2 di b28 (sebaris Kaki Panjang LED di c28)."
+            };
+            interactiveObjects.push(resMesh);
+            grp.add(resMesh);
+
+            const resLbl = createTextLabel("Resistor 220Ω (b24–b28)", "#0f172a", "#fbbf24", 30, 0.56);
+            resLbl.position.set(posB24.x - 0.9, 1.05, midZ);
+            grp.add(resLbl);
+
+            // 5mm Lamp LED
+            const posC28 = getHolePos('c', 28);
+            const posC29 = getHolePos('c', 29);
+
+            const lPlus = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), leadMat);
+            lPlus.position.set(posC28.x, 0.62, posC28.z);
+            grp.add(lPlus);
+
+            const lMinus = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), leadMat);
+            lMinus.position.set(posC29.x, 0.62, posC29.z);
+            grp.add(lMinus);
+
+            const ledZ = (posC28.z + posC29.z) / 2;
+            mainLedBulbMat = new THREE.MeshStandardMaterial({
+                color: 0xff3b3b,
+                emissive: 0xff1111,
+                roughness: 0.15,
+                transparent: true,
+                opacity: 0.92
+            });
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), mainLedBulbMat);
+            bulb.scale.set(1, 1.35, 1);
+            bulb.position.set(posC28.x, 1.05, ledZ);
+            bulb.userData = {
+                title: "Lampu LED PJU (+c28 / −c29)",
+                desc: "Kaki Panjang (+) di Baris 28 Kolom c. Kaki Pendek (−) di Baris 29 Kolom c."
+            };
+            interactiveObjects.push(bulb);
+            grp.add(bulb);
+
+            const ledLbl = createTextLabel("LED: +c28 / −c29", "#0f172a", "#f87171", 30, 0.56);
+            ledLbl.position.set(posC28.x + 0.95, 1.5, ledZ);
+            grp.add(ledLbl);
+
+            grp.add(createJumperWire(
+                getHolePos('d', 29),
+                getHolePos('L-', 29),
+                0x3b82f6,
+                0.8,
+                "Kabel Negatif LED ke GND (Biru)",
+                "Dari Baris 29 Kolom d (sebaris Kaki Pendek LED) ke Jalur Biru (−) Breadboard."
+            ));
+        }
+
+        function buildStep6DiscreteButton() {
+            const grp = stepWireGroups[6];
+            const posE33 = getHolePos('e', 33);
+            const posF35 = getHolePos('f', 35);
+            const centerX = (posE33.x + posF35.x) / 2;
+            const centerZ = (posE33.z + posF35.z) / 2;
+
+            const swBase = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95, 0.35, 0.95),
+                new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            swBase.position.set(centerX, 0.52, centerZ);
+            grp.add(swBase);
+
+            buttonCapMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.26, 0.26, 0.25, 16),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 })
+            );
+            buttonCapMesh.position.set(centerX, 0.78, centerZ);
+            buttonCapMesh.userData = {
+                isPushButton: true,
+                title: "Tombol Mode (Klik untuk Tekan!)",
+                desc: "Melintasi parit tengah di Baris 33–35. Mengubah mode: AUTO -> MANUAL_ON -> MANUAL_OFF."
+            };
+            interactiveObjects.push(buttonCapMesh);
+            grp.add(buttonCapMesh);
+
+            const btnLbl = createTextLabel("Tombol Mode (Baris 33–35)", "#064e3b", "#6ee7b7", 30, 0.58);
+            btnLbl.position.set(centerX, 1.25, centerZ);
+            grp.add(btnLbl);
+
+            // Wire from Row 33 Col a to Pin G27 (Row 11)
+            grp.add(createJumperWire(
+                getHolePos('a', 33),
+                getEspLeftPoint(11),
+                0x10b981,
+                1.6,
+                "Kabel Tombol ke Pin G27 (Hijau)",
+                "Dari Baris 33 Kolom a (sebaris kaki kiri atas tombol) menuju Pin G27 ESP32 (Baris 11 Kiri / Lubang a11)."
+            ));
+
+            // Wire from Row 35 Col j to Left GND Rail
+            grp.add(createJumperWire(
+                getHolePos('j', 35),
+                getHolePos('L-', 35),
+                0x3b82f6,
+                1.4,
+                "Kabel Tombol ke GND (Biru)",
+                "Dari Baris 35 Kolom j (sebaris kaki kanan bawah tombol) menuju Jalur Biru (− / GND) Breadboard."
+            ));
+        }
+
+        // ============================================================================
+        // UI TOGGLES & STEP NAVIGATION
+        // ============================================================================
+        function toggleLdrHardwareType() {
+            ldrHardwareType = (ldrHardwareType === 'MODULE') ? 'BARE' : 'MODULE';
+            document.getElementById('ldr-type-label').textContent =
+                ldrHardwareType === 'MODULE' ? 'Tipe: Modul LDR (VCC, GND, AO)' : 'Tipe: LDR 2 Kaki + Resistor 10kΩ';
+            rebuildAllStepWires();
+        }
+
+        function toggleWireConnectionMode() {
+            wireConnectMode = (wireConnectMode === 'HOLE_A') ? 'DIRECT_PIN' : 'HOLE_A';
+            document.getElementById('wire-mode-label').textContent =
+                wireConnectMode === 'HOLE_A' ? 'Kabel: Tancap Lubang Kolom a (M-M)' : 'Kabel: Langsung ke Pin Atas (M-F)';
+            rebuildAllStepWires();
+        }
+
+        function updateSceneVisibility() {
+            for (let s = 2; s <= 9; s++) {
+                if (stepWireGroups[s]) {
+                    stepWireGroups[s].visible = showAllWiresOverride || (s <= currentStep);
+                }
+            }
+            const showLdr = showAllWiresOverride || (currentStep >= 7);
+            if (ldrModuleGroup && ldrBareGroup && sunIndicatorGroup) {
+                ldrModuleGroup.visible = showLdr && (ldrHardwareType === 'MODULE');
+                ldrBareGroup.visible = showLdr && (ldrHardwareType === 'BARE');
+                sunIndicatorGroup.visible = showLdr;
+            }
+        }
+
+        function renderStepUI() {
+            const data = stepsData[currentStep - 1];
+            document.getElementById('step-badge').textContent = `PANDUAN RAKIT • LANGKAH ${currentStep} DARI ${stepsData.length}`;
+
+            const indicatorsEl = document.getElementById('step-indicators');
+            indicatorsEl.innerHTML = '';
+            stepsData.forEach(item => {
+                const btn = document.createElement('button');
+                const isActive = item.step === currentStep;
+                const isDone = item.step < currentStep;
+                btn.className = `h-7 rounded-lg font-bold text-xs transition flex items-center justify-center ${
+                    isActive
+                        ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/30 ring-2 ring-sky-300'
+                        : isDone
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
+                        : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                }`;
+                btn.textContent = item.step;
+                btn.onclick = () => { currentStep = item.step; renderStepUI(); };
+                indicatorsEl.appendChild(btn);
+            });
+
+            document.getElementById('step-content-container').innerHTML = `
+                <div class="space-y-2.5">
+                    <h2 class="text-sm sm:text-base font-extrabold text-white leading-snug">${data.step}. ${data.title}</h2>
+                    <p class="text-xs text-slate-300 bg-slate-800/70 border border-slate-700/80 rounded-xl p-2.5">${data.summary}</p>
+                    <div>${data.details}</div>
+                </div>
+            `;
+
+            document.getElementById('btn-prev').disabled = currentStep === 1;
+            const nextBtn = document.getElementById('btn-next');
+            if (currentStep === stepsData.length) {
+                nextBtn.innerHTML = `<span>Selesai & Siap Uji!</span> <span>🎉</span>`;
+            } else {
+                nextBtn.innerHTML = `<span>Langkah ${currentStep + 1}</span> <span>→</span>`;
+            }
+
+            setCameraView(data.camera);
+            updateSceneVisibility();
+        }
+
+        function changeStep(delta) {
+            const next = currentStep + delta;
+            if (next >= 1 && next <= stepsData.length) {
+                currentStep = next;
+                renderStepUI();
+            }
+        }
+
+        function toggleShowAllWires(checked) {
+            showAllWiresOverride = checked;
+            updateSceneVisibility();
+        }
+
+        // ============================================================================
+        // CAMERA PRESETS
+        // ============================================================================
+        let targetCamPos = null;
+        let targetLookAt = null;
+
+        function setCameraView(preset) {
+            if (preset === 'overview') {
+                targetCamPos = new THREE.Vector3(0.5, 14.5, 10.5);
+                targetLookAt = new THREE.Vector3(0.8, 0, -1.0);
+            } else if (preset === 'top') {
+                targetCamPos = new THREE.Vector3(0.2, 17.5, -0.5);
+                targetLookAt = new THREE.Vector3(0.2, 0, -0.8);
+            } else if (preset === 'esp32') {
+                targetCamPos = new THREE.Vector3(-5.8, 7.5, -1.5);
+                targetLookAt = new THREE.Vector3(-0.8, 0.4, -4.5);
+            } else if (preset === 'relay') {
+                targetCamPos = new THREE.Vector3(7.2, 8.2, 3.2);
+                targetLookAt = new THREE.Vector3(7.2, 0.5, -2.6);
+            } else if (preset === 'ldr') {
+                if (ldrHardwareType === 'MODULE') {
+                    targetCamPos = new THREE.Vector3(-6.5, 7.2, 0.2);
+                    targetLookAt = new THREE.Vector3(-4.2, 0.5, -5.8);
+                } else {
+                    targetCamPos = new THREE.Vector3(-4.5, 7.0, 9.8);
+                    targetLookAt = new THREE.Vector3(-0.8, 0.4, 5.5);
+                }
+            } else if (preset === 'components') {
+                targetCamPos = new THREE.Vector3(-4.5, 7.2, 8.2);
+                targetLookAt = new THREE.Vector3(-0.5, 0.4, 3.2);
+            }
+        }
+
+        // ============================================================================
+        // REAL-TIME SIMULATION: LDR SLIDER, 5-SEC HYSTERESIS, RELAY CLICK & SERIAL LOG
+        // ============================================================================
+        let simMode = 'AUTO'; // 'AUTO' | 'MANUAL_ON' | 'MANUAL_OFF'
+        let isLampOn = true;
+        let lightPercent = 12; // 0% = Dark (ADC ~4095), 100% = Bright (ADC ~0)
+        let currentAdc = 3604;
+        let pendingAutoState = null;
+        let autoCountdownInterval = null;
+
+        function playRelayClickSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(195, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(48, ctx.currentTime + 0.045);
+                gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.045);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function setLampState(on) {
+            if (isLampOn !== on) {
+                playRelayClickSound();
+            }
+            isLampOn = on;
+            if (mainLedBulbMat && relayCh1LedMat) {
+                mainLedBulbMat.color.setHex(on ? 0xff3b3b : 0x7f1d1d);
+                mainLedBulbMat.emissive.setHex(on ? 0xff1818 : 0x000000);
+                relayCh1LedMat.color.setHex(on ? 0xef4444 : 0x450a0a);
+            }
+            const badge = document.getElementById('sim-lamp-badge');
+            badge.textContent = on ? 'LAMPU: ON' : 'LAMPU: OFF';
+            badge.className = on
+                ? 'mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
+                : 'mono text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 font-bold';
+        }
+
+        function appendSerialLog(text, colorClass = 'text-slate-300') {
+            const monitor = document.getElementById('serial-monitor');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.textContent = text;
+            monitor.appendChild(line);
+            if (monitor.children.length > 40) {
+                monitor.removeChild(monitor.firstChild);
+            }
+            monitor.scrollTop = monitor.scrollHeight;
+        }
+
+        function onLightSliderChange(val) {
+            lightPercent = parseInt(val, 10);
+            // Typical LDR module: Dark = High ADC (~3800-4095), Bright = Low ADC (~150-800)
+            currentAdc = Math.round(4095 * (1 - lightPercent / 100));
+            const isDark = currentAdc > 2000;
+
+            document.getElementById('light-icon').textContent = isDark ? '🌙' : '☀️';
+            const statusEl = document.getElementById('light-status-text');
+            statusEl.textContent = `${lightPercent}% (${isDark ? 'GELAP / MALAM' : 'TERANG / SIANG'}) • ADC: ${currentAdc}`;
+            statusEl.className = isDark ? 'mono font-bold text-purple-300' : 'mono font-bold text-amber-300';
+
+            // Update 3D Sun Visual above LDR
+            if (sunSphereMat && sunRayLight) {
+                if (isDark) {
+                    sunSphereMat.color.setHex(0x312e81);
+                    sunRayLight.intensity = 0.15;
+                } else {
+                    sunSphereMat.color.setHex(0xfacc15);
+                    sunRayLight.intensity = 1.4;
+                }
+            }
+
+            // If in AUTO mode and target state differs from current lamp state, trigger 5-second confirmation timer
+            if (simMode === 'AUTO') {
+                if (isDark !== isLampOn && pendingAutoState !== isDark) {
+                    startAutoConfirmationTimer(isDark);
+                } else if (isDark === isLampOn) {
+                    cancelAutoConfirmationTimer();
+                }
+            }
+        }
+
+        function setLightPreset(val) {
+            const slider = document.getElementById('ldr-slider');
+            slider.value = val;
+            onLightSliderChange(val);
+        }
+
+        function startAutoConfirmationTimer(targetLampOn) {
+            cancelAutoConfirmationTimer();
+            pendingAutoState = targetLampOn;
+
+            const box = document.getElementById('auto-timer-box');
+            const bar = document.getElementById('auto-timer-bar');
+            const secLbl = document.getElementById('auto-timer-sec');
+            const txtLbl = document.getElementById('auto-timer-label');
+
+            box.classList.remove('hidden');
+            txtLbl.textContent = targetLampOn
+                ? '🌙 Terdeteksi GELAP: Menunggu 5 detik sebelum menyalakan lampu...'
+                : '☀️ Terdeteksi TERANG: Menunggu 5 detik sebelum mematikan lampu...';
+
+            let elapsed = 0;
+            const totalMs = 2500; // 2.5s visual simulation representing 5s code delay
+            autoCountdownInterval = setInterval(() => {
+                elapsed += 100;
+                const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
+                bar.style.width = `${pct}%`;
+                secLbl.textContent = `${pct}%`;
+
+                if (elapsed >= totalMs) {
+                    cancelAutoConfirmationTimer();
+                    if (simMode === 'AUTO') {
+                        setLampState(targetLampOn);
+                        appendSerialLog(
+                            targetLampOn
+                                ? `⚡ [AUTO] Gelap stabil 5 detik (ADC=${currentAdc}) -> Relay KLIK ON | Lampu MENYALA`
+                                : `☀️ [AUTO] Terang stabil 5 detik (ADC=${currentAdc}) -> Relay KLIK OFF | Lampu MATI`,
+                            targetLampOn ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'
+                        );
+                    }
+                }
+            }, 100);
+        }
+
+        function cancelAutoConfirmationTimer() {
+            if (autoCountdownInterval) {
+                clearInterval(autoCountdownInterval);
+                autoCountdownInterval = null;
+            }
+            pendingAutoState = null;
+            document.getElementById('auto-timer-box').classList.add('hidden');
+        }
+
+        function pressPhysicalButton() {
+            if (buttonCapMesh) {
+                buttonCapMesh.position.y = 0.66;
+                setTimeout(() => { buttonCapMesh.position.y = 0.78; }, 180);
+            }
+            cancelAutoConfirmationTimer();
+
+            if (simMode === 'AUTO') {
+                simMode = 'MANUAL_ON';
+                setLampState(true);
+                appendSerialLog('[BUTTON G27] Ditekan! -> MODE: MANUAL_ON | Relay: ON | LED: MENYALA', 'text-emerald-400 font-bold');
+            } else if (simMode === 'MANUAL_ON') {
+                simMode = 'MANUAL_OFF';
+                setLampState(false);
+                appendSerialLog('[BUTTON G27] Ditekan! -> MODE: MANUAL_OFF | Relay: OFF | LED: MATI', 'text-amber-400 font-bold');
+            } else {
+                simMode = 'AUTO';
+                const isDark = currentAdc > 2000;
+                setLampState(isDark);
+                appendSerialLog(`[BUTTON G27] Ditekan! -> MODE: AUTO | Mengikuti Sensor LDR (ADC: ${currentAdc})`, 'text-sky-400 font-bold');
+            }
+
+            document.getElementById('sim-mode-badge').textContent = `MODE: ${simMode}`;
+        }
+
+        // Periodic 1-second Serial Monitor status line (just like the user's Arduino sketch!)
+        setInterval(() => {
+            const volt = ((currentAdc / 4095) * 3.3).toFixed(2);
+            const terangGelap = currentAdc > 2000 ? 'GELAP' : 'TERANG';
+            appendSerialLog(
+                `ADC(G34): ${String(currentAdc).padStart(4, ' ')} (${volt}V - ${terangGelap}) | MODE: ${simMode} | RELAY: ${isLampOn ? 'ON' : 'OFF'}`,
+                'text-slate-400'
+            );
+        }, 2200);
+
+        // ============================================================================
+        // RAYCASTER FOR HOVER TOOLTIPS & 3D BUTTON CLICK
+        // ============================================================================
+        function setupInteraction(container) {
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            const tooltip = document.getElementById('tooltip-3d');
+            const ttTitle = document.getElementById('tooltip-title');
+            const ttDesc = document.getElementById('tooltip-desc');
+
+            container.addEventListener('pointermove', (e) => {
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(interactiveObjects, false);
+
+                const validHit = intersects.find(hit => {
+                    let obj = hit.object;
+                    while (obj) {
+                        if (obj.visible === false) return false;
+                        obj = obj.parent;
+                    }
+                    return true;
+                });
+
+                if (validHit && validHit.object.userData.title) {
+                    const data = validHit.object.userData;
+                    ttTitle.textContent = data.title;
+                    ttDesc.textContent = data.desc;
+                    tooltip.classList.remove('hidden');
+                    tooltip.style.left = `${Math.min(e.clientX - rect.left + 14, rect.width - 270)}px`;
+                    tooltip.style.top = `${Math.max(e.clientY - rect.top - 55, 10)}px`;
+                    container.style.cursor = 'pointer';
+                } else {
+                    tooltip.classList.add('hidden');
+                    container.style.cursor = 'grab';
+                }
+            });
+
+            container.addEventListener('pointerdown', () => {
+                targetCamPos = null;
+                targetLookAt = null;
+            });
+
+            container.addEventListener('click', (e) => {
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(interactiveObjects, false);
+                if (intersects.length > 0 && intersects[0].object.userData.isPushButton) {
+                    pressPhysicalButton();
+                }
+            });
+        }
+
+        function openPinoutModal() { document.getElementById('pinout-modal').classList.remove('hidden'); }
+        function closePinoutModal() { document.getElementById('pinout-modal').classList.add('hidden'); }
+        function openWokwiModal() { document.getElementById('wokwi-modal').classList.remove('hidden'); }
+        function closeWokwiModal() { document.getElementById('wokwi-modal').classList.add('hidden'); }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (targetCamPos && targetLookAt) {
+                camera.position.lerp(targetCamPos, 0.08);
+                controls.target.lerp(targetLookAt, 0.08);
+                if (camera.position.distanceTo(targetCamPos) < 0.05) {
+                    targetCamPos = null;
+                    targetLookAt = null;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            init3D();
+            renderStepUI();
+            setLampState(true);
+        };
+    </script>
+</body>
+</html>
