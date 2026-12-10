@@ -52,7 +52,7 @@ Lampu jalan umum berbasis saklar waktu statis tidak mampu menyesuaikan diri terh
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
 | 1 | Faqih Rafasha | Argandhi | `25051204263@mhs.unesa.ac.id` | Department of Informatics Engineering, Universitas Negeri Surabaya | Indonesia | Author | **Ya (Ketua)** |
 | 2 | Bagus Chandra | Priyatna | `25051204299@mhs.unesa.ac.id` | Department of Informatics Engineering, Universitas Negeri Surabaya | Indonesia | Author | Tidak |
-| 3 | Rakha Hilmy | Pradana | `25051204335@mhs.unesa.ac.id` | Department of Informatics Engineering, Universitas Negeri Surabaya | Indonesia | Author | Tidak |
+| 3 | Rakha Hilmy Putra | Permana | `25051204335@mhs.unesa.ac.id` | Department of Informatics Engineering, Universitas Negeri Surabaya | Indonesia | Author | Tidak |
 
 > **Penting:** Saat menambahkan Contributor ke-2 dan ke-3 di OJS, pastikan kotak centang **"Include this contributor in browse lists"** tercentang agar nama seluruh anggota tampil di halaman artikel terbit maupun pada LoA.
 
