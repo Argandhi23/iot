@@ -4,19 +4,22 @@ Dokumen ini berisi seluruh metadata siap *copy-paste*, urutan langkah pengunggah
 
 ---
 
-## 1. Tenggat Waktu & Aturan Mata Kuliah IoT
+## 1. Tenggat Waktu & Aturan Mata Kuliah IoT (Diperbarui 10 Des 2026)
 - **Portal Jurnal**: `https://journal.diginesa.co.id/index.php/digi` (*Gratis / No APC*)
 - **Batas Maksimal Pengajuan (Submit)**: **12 Desember 2026**
 - **Target Status Published & Jadwal Presentasi**: **16 Desember 2026**
-- **Pengunggah di OJS**: **Cukup Ketua Kelompok saja** (`Faqih Rafasha Argandhi`); anggota lain (`Bagus Chandra Priyatna` dan `Rakha Hilmy Pradana`) dimasukkan pada bagian **Contributors** di OJS.
-- **Batas Plagiarisme & Deteksi AI**: **Di bawah 25%** (disarankan cek mandiri via Turnitin / AI checker sebelum menekan tombol final *Submit*).
-- **Bukti Pengumpulan LMS**: **Bukti LoA (Letter of Acceptance)** dari pihak Jurnal DIGI.
+- **FORMAT FILE WAJIB**: **WAJIB unggah file Microsoft Word (`.docx`) — DILARANG mengunggah `.pdf`!** File `.pdf` hanya untuk pratinjau tata letak.
+- **ATURAN PENULIS & DOSEN**:
+  - Pengunggah di OJS **cukup Ketua Kelompok saja** (`Faqih Rafasha Argandhi`); anggota lain (`Bagus Chandra Priyatna` dan `Rakha Hilmy Putra Permana`) dimasukkan pada bagian **Contributors**.
+  - **Nama dosen pengampu (Pak Azis) TIDAK boleh dicantumkan di mana pun di dalam artikel** (sudah dibersihkan 100% — 0 kemunculan di naskah final).
+- **Batas Plagiarisme & Deteksi AI**: Target matkul **< 25%**; **AI di atas 50% langsung ditolak oleh redaksi DIGI**. Wajib cek mandiri sebelum menekan *Submit*.
+- **Tahap Review & Bukti LoA**: Pantau status OJS secara berkala; bila masuk tahap *Review/Revision*, segera revisi dan unggah ulang file `.docx` agar **bukti LoA (Letter of Acceptance)** cepat diterbitkan untuk dikumpulkan di LMS.
 
 ---
 
 ## 2. Daftar Berkas dalam Folder `DIGI_Journal_Submission/`
-1. **`Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.docx`** — Naskah utama siap unggah ke OJS (dibangun langsung dari `DIGI_Template_2026.docx`).
-2. **`Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.pdf`** — Pratinjau PDF hasil ekspor Microsoft Word untuk verifikasi tata letak akhir.
+1. **`Artikel_DIGI_Smart_Solar_PJU_Kelompok_2 (final).docx`** *(dan salinan identik `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.docx`)* — **File ini yang diunggah ke OJS!** Dibangun di atas `DIGI_Template_2026.docx` (13 halaman, 6.898 kata), 144 field **Mendeley Cite** aktif, nama penulis ke-3 sudah dikoreksi (`Rakha Hilmy Putra Permana`), dan bebas nama dosen.
+2. **`Artikel_DIGI_Smart_Solar_PJU_Kelompok_2 (final).pdf`** — Pratinjau PDF hasil ekspor Microsoft Word (*hanya untuk cek visual, JANGAN diunggah ke OJS*).
 3. **`references_digi.ris`** — Berkas referensi 26 sumber terverifikasi DOI untuk impor 1-klik ke **Mendeley Reference Manager / Zotero / EndNote**.
 4. **`references_digi.bib`** — Berkas BibTeX dengan 26 sumber identik (alternatif untuk Zotero/LaTeX).
 5. **`Panduan_Submit_OJS_DIGI.md`** — Panduan pengunggahan dan metadata siap salin ini.
@@ -66,10 +69,10 @@ Lampu jalan umum berbasis saklar waktu statis tidak mampu menyesuaikan diri terh
    - Pilih Section: **Articles** (default).
    - Masukkan **Title** di atas, lalu klik **Begin Submission**.
 3. **Upload Files**:
-   - Unggah `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.docx` dan pilih kategori **Article Text**.
+   - **WAJIB** unggah **`Artikel_DIGI_Smart_Solar_PJU_Kelompok_2 (final).docx`** (format Word `.docx`, **BUKAN `.pdf`**) dan pilih kategori **Article Text**.
 4. **Details & Contributors**:
    - Tempel **Abstract** dan ketik 5 **Keywords** di atas.
-   - Klik **Add Contributor** untuk menambahkan **Bagus Chandra Priyatna** dan **Rakha Hilmy Pradana** persis sesuai tabel di Bagian 3E.
+   - Klik **Add Contributor** untuk menambahkan **Bagus Chandra Priyatna** dan **Rakha Hilmy Putra Permana** persis sesuai tabel di Bagian 3E.
 5. **For the Editors (Opsional — Komentar Pengantar)**:
    - Dapat diisi catatan singkat: *"Submitted for IoT Final Project (TI 2024J, Group 2, Universitas Negeri Surabaya). Manuscript prepared strictly following DIGI_Template_2026 with 26 IEEE references."*
 6. **Review & Submit**:

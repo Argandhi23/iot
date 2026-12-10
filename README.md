@@ -5,14 +5,15 @@ Prototipe sistem **Smart Solar Penerangan Jalan Umum (PJU)** berbasis **ESP32** 
 ## Tim Pengembang (Kelompok 2 — TI 2024J)
 - **Faqih Rafasha Argandhi** (`25051204263`) — Ketua / Corresponding Author
 - **Bagus Chandra Priyatna** (`25051204299`)
-- **Rakha Hilmy Pradana** (`25051204335`)
+- **Rakha Hilmy Putra Permana** (`25051204335`)
 
 ## Struktur Repositori
 - [`smart_solar_pju_mosfet.ino`](smart_solar_pju_mosfet.ino) — Firmware ESP32 non-blocking (`millis()`), histeresis LDR (`1950`/`1500`) + jeda stabilisasi 5 detik, PWM gamma 1 kHz 8-bit (`ECO 45%` → duty `52/255`), diagnostik panel surya (`GPIO 33`), tombol override lokal (`GPIO 13`), dan telemetri MQTT + LWT.
 - [`dashboard_pju.html`](dashboard_pju.html) — Dashboard web mandiri (HTML5/CSS3/JS + `MQTT.js` v5.10.1 via WSS `8884`) dengan grafik 60 detik, kontrol mode `AUTO / ON / ECO / OFF`, slider PWM `10%–100%`, banner peringatan panel, dan ekspor log CSV.
 - [`wokwi/`](wokwi/) — Paket simulasi virtual Wokwi (`sketch.ino`, `diagram.json`, `libraries.txt`, `README.md`) dengan topik MQTT identik melalui `Wokwi-GUEST`.
 - [`DIGI_Journal_Submission/`](DIGI_Journal_Submission/) — Paket publikasi untuk **DIGI – Digital Innovation for Global Impact**:
-  - `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.docx` & `.pdf` (berbasis `DIGI_Template_2026.docx`, 13 halaman, Bahasa Inggris + Abstrak dwi-bahasa EN/ID, 26 referensi IEEE terverifikasi DOI)
+  - `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2 (final).docx` & `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2.docx` (identik; berbasis `DIGI_Template_2026.docx`, 13 halaman, Bahasa Inggris + Abstrak dwi-bahasa EN/ID, 26 referensi IEEE terhubung **Mendeley Cite** aktif, bebas nama dosen) — **wajib unggah format `.docx` ke OJS (bukan `.pdf`)**
+  - `Artikel_DIGI_Smart_Solar_PJU_Kelompok_2 (final).pdf` (pratinjau tata letak saja)
   - `references_digi.ris` & `references_digi.bib` (siap impor ke Mendeley / Zotero)
   - `Panduan_Submit_OJS_DIGI.md` (metadata copy-paste & panduan upload OJS)
 - `Laporan_Akhir_Smart_Solar_PJU_Kelompok_2.docx` / `.pdf` — Laporan akhir proyek mata kuliah IoT.
